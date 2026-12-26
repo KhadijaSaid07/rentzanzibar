@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, Building2, CheckCircle2, Globe, User } from "lucide-react";
+import { getDashboardPathForRole } from "../components/Navbar";
 import PasswordInput from "../components/PasswordInput";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
+import { authApi } from "../services/marketplace";
 
 const LANGUAGES = [
   { code: "en", label: "EN" },
@@ -13,11 +15,9 @@ const LANGUAGES = [
 ];
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { language, setLanguage, t } = useLanguage();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const explicitNext = searchParams.get("next");
   const initialIntent =
     searchParams.get("role") === "provider" ? "provider" : "customer";
 
@@ -32,7 +32,12 @@ export default function RegisterPage() {
     confirm_password: "",
   });
   const [error, setError] = useState("");
+  const [successInfo, setSuccessInfo] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
+  if (isAuthenticated && user) {
+    return <Navigate to={getDashboardPathForRole(user.role)} replace />;
+  }
 
   const handleChange = (e) =>
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -46,12 +51,20 @@ export default function RegisterPage() {
     }
     setSubmitting(true);
     try {
-      await register(form);
-      if (accountIntent === "provider") {
-        navigate("/become-a-provider", { replace: true });
-      } else {
-        navigate(explicitNext || "/explore", { replace: true });
-      }
+      const res = await authApi.register({
+        ...form,
+        account_type: accountIntent,
+      });
+      setSuccessInfo({
+        requiresApproval: Boolean(
+          res.data?.requires_approval || accountIntent === "provider"
+        ),
+        message:
+          res.data?.message ||
+          (accountIntent === "provider"
+            ? "Your provider account is already registered. Please wait for administrator approval before signing in."
+            : "Account registered successfully! Please sign in to access your dashboard."),
+      });
     } catch (err) {
       const data = err.response?.data;
       if (data && typeof data === "object") {
@@ -144,13 +157,41 @@ export default function RegisterPage() {
 
           <div className="text-center mb-6">
             <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0E4D4A]">
-              {t.auth.registerTitle}
+              {successInfo ? "Registration Successful" : t.auth.registerTitle}
             </h1>
-            <p className="text-xs sm:text-sm text-[#5A656C] mt-1">
-              {t.auth.registerSubtitle}
-            </p>
+            {!successInfo && (
+              <p className="text-xs sm:text-sm text-[#5A656C] mt-1">
+                {t.auth.registerSubtitle}
+              </p>
+            )}
           </div>
 
+          {successInfo ? (
+            <div className="text-center py-6 space-y-5">
+              <div className="w-14 h-14 mx-auto rounded-full bg-[#E5F3F1] text-[#0E4D4A] flex items-center justify-center">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <div className="space-y-2 max-w-md mx-auto">
+                <h2 className="font-display text-xl font-semibold text-[#0E4D4A]">
+                  {successInfo.requiresApproval
+                    ? "Account Registered - Waiting for Approval"
+                    : "Account Registered Successfully"}
+                </h2>
+                <p className="text-sm text-[#5A656C] leading-relaxed">
+                  {successInfo.message}
+                </p>
+              </div>
+              <div className="pt-2">
+                <Link
+                  to="/login"
+                  className="inline-flex items-center justify-center px-8 py-3 rounded-full bg-[#0E4D4A] hover:bg-[#093634] text-white text-sm font-semibold transition-colors"
+                >
+                  Go to Login
+                </Link>
+              </div>
+            </div>
+          ) : (
+          <>
           {/* Interactive Role Selector: Customer vs Rental Provider */}
           <div className="mb-6">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5A656C] mb-2.5">
@@ -316,16 +357,14 @@ export default function RegisterPage() {
           <p className="text-xs text-[#5A656C] text-center mt-5">
             {t.auth.haveAccount}{" "}
             <Link
-              to={
-                explicitNext
-                  ? `/login?next=${encodeURIComponent(explicitNext)}`
-                  : "/login"
-              }
+              to="/login"
               className="font-semibold text-[#0E4D4A] hover:underline"
             >
               {t.auth.loginLink}
             </Link>
           </p>
+          </>
+          )}
         </div>
       </motion.div>
 

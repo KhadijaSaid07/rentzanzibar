@@ -1286,18 +1286,42 @@ export default function AdminDashboardPage() {
                             <td className="p-4 text-[#5A656C]">{u.email}</td>
                             <td className="p-4 capitalize">{u.role.replaceAll("_", " ")}</td>
                             <td className="p-4">
-                              <StatusBadge status={u.is_active ? "active" : "suspended"} />
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <StatusBadge status={u.is_active ? "active" : "suspended"} />
+                                {u.role === "provider" && !u.is_verified && (
+                                  <StatusBadge status="pending" />
+                                )}
+                              </div>
                             </td>
                             <td className="p-4 text-right">
-                              {u.id !== user.id && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleUserActive(u)}
-                                  className="px-3 py-1.5 rounded-full border border-[#E6DFD3] hover:border-[#0E4D4A] text-xs font-semibold cursor-pointer"
-                                >
-                                  {u.is_active ? "Deactivate" : "Activate"}
-                                </button>
-                              )}
+                              <div className="inline-flex items-center gap-1.5 justify-end">
+                                {u.role === "provider" && !u.is_verified && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      try {
+                                        await adminApi.updateUser(u.id, { is_verified: true });
+                                        notify("success", `Approved provider account for ${u.email}.`);
+                                        loadAllData();
+                                      } catch {
+                                        notify("error", "Could not approve provider account.");
+                                      }
+                                    }}
+                                    className="px-3 py-1.5 rounded-full bg-[#0E4D4A] text-white text-xs font-semibold cursor-pointer"
+                                  >
+                                    Approve Provider
+                                  </button>
+                                )}
+                                {u.id !== user.id && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleUserActive(u)}
+                                    className="px-3 py-1.5 rounded-full border border-[#E6DFD3] hover:border-[#0E4D4A] text-xs font-semibold cursor-pointer"
+                                  >
+                                    {u.is_active ? "Deactivate" : "Activate"}
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))}

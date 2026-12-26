@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { ArrowLeft, Globe } from "lucide-react";
 import { getDashboardPathForRole } from "../components/Navbar";
@@ -14,7 +14,7 @@ const LANGUAGES = [
 ];
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { user, isAuthenticated, login } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -24,6 +24,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  if (isAuthenticated && user) {
+    return <Navigate to={getDashboardPathForRole(user.role)} replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();

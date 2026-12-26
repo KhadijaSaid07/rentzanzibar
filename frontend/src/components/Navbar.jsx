@@ -15,7 +15,7 @@ const LANGUAGES = [
 export function getDashboardPathForRole(role) {
   if (role === "super_admin" || role === "admin") return "/admin-dashboard";
   if (role === "provider" || role === "staff") return "/provider-dashboard";
-  return "/explore";
+  return "/customer-dashboard";
 }
 
 export default function Navbar() {

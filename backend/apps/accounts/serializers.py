@@ -47,10 +47,16 @@ class UserSerializer(serializers.ModelSerializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     """
-    Public registration serializer.
-    Always assigns the 'customer' role so public users cannot self-elevate to admin.
+    Public registration serializer for Customer or Rental Provider accounts.
+    Customers are active immediately; Rental Providers require Admin approval before sign-in.
     """
 
+    account_type = serializers.ChoiceField(
+        choices=[("customer", "Customer"), ("provider", "Rental Provider")],
+        write_only=True,
+        required=False,
+        default="customer",
+    )
     password = serializers.CharField(
         write_only=True,
         required=True,
@@ -71,6 +77,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             "last_name",
             "phone_number",
             "preferred_language",
+            "account_type",
             "password",
             "confirm_password",
         ]
@@ -91,10 +98,13 @@ class RegisterSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         validated_data.pop("confirm_password")
+        account_type = validated_data.pop("account_type", "customer")
         password = validated_data.pop("password")
+        is_provider = account_type == "provider"
         user = User.objects.create_user(
             password=password,
-            role=User.Role.CUSTOMER,
+            role=User.Role.PROVIDER if is_provider else User.Role.CUSTOMER,
+            is_verified=not is_provider,
             **validated_data,
         )
         CustomerProfile.objects.create(user=user)
@@ -115,6 +125,15 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         if "email" in attrs and isinstance(attrs["email"], str):
             attrs["email"] = attrs["email"].strip().lower()
         data = super().validate(attrs)
+        if self.user.role == User.Role.PROVIDER and not self.user.is_verified:
+            raise serializers.ValidationError(
+                {
+                    "detail": (
+                        "Your provider account is already registered. "
+                        "Please wait for administrator approval before signing in."
+                    )
+                }
+            )
         data["user"] = UserSerializer(self.user).data
         return data
 

@@ -10,6 +10,7 @@ import BecomeProviderPage from "./pages/BecomeProviderPage";
 import CategoryDetailsPage from "./pages/CategoryDetailsPage";
 import ComparePage from "./pages/ComparePage";
 import ContactPage from "./pages/ContactPage";
+import CustomerDashboardPage from "./pages/CustomerDashboardPage";
 import ExplorePage from "./pages/ExplorePage";
 import HomePage from "./pages/HomePage";
 import HowItWorksPage from "./pages/HowItWorksPage";
@@ -33,6 +34,7 @@ export default function App() {
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/admin-dashboard" element={<AdminDashboardPage />} />
                 <Route path="/provider-dashboard" element={<ProviderDashboardPage />} />
+                <Route path="/customer-dashboard" element={<CustomerDashboardPage />} />
 
                 {/* Public Marketplace Routes */}
                 <Route element={<PublicLayout />}>

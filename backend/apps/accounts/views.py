@@ -42,13 +42,50 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
+        requires_approval = user.role == User.Role.PROVIDER and not user.is_verified
+
+        try:
+            log_activity(
+                actor=user,
+                action="user_registered",
+                target_type="User",
+                target_id=user.id,
+                description=f"New {user.get_role_display()} registered: {user.email}",
+            )
+        except Exception:
+            pass
+
+        if requires_approval:
+            try:
+                from apps.notifications.models import Notification, notify_admins
+
+                notify_admins(
+                    category=Notification.Category.PROVIDER,
+                    title=f"New Provider Pending Approval: {user.full_name}",
+                    message=f"{user.email} registered as a Rental Provider and is waiting for approval.",
+                )
+            except Exception:
+                pass
+            return Response(
+                {
+                    "message": (
+                        "Your provider account is already registered. "
+                        "Please wait for administrator approval before signing in."
+                    ),
+                    "requires_approval": True,
+                    "user": UserSerializer(user).data,
+                },
+                status=status.HTTP_201_CREATED,
+            )
+
         refresh = RefreshToken.for_user(user)
         refresh["role"] = user.role
         refresh["email"] = user.email
 
         return Response(
             {
-                "message": "Account registered successfully.",
+                "message": "Account registered successfully. Please sign in to continue.",
+                "requires_approval": False,
                 "user": UserSerializer(user).data,
                 "access": str(refresh.access_token),
                 "refresh": str(refresh),

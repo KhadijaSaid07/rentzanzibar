@@ -417,7 +417,7 @@ export default function ProviderDashboardPage() {
   const initials = `${user.first_name?.[0] || "P"}${user.last_name?.[0] || ""}`.toUpperCase();
 
   return (
-    <div className="min-h-screen flex rz-canvas-bg text-[#1C2428]">
+    <div className="min-h-screen flex rz-canvas-bg text-[#1C2428] overflow-x-hidden">
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
@@ -427,9 +427,9 @@ export default function ProviderDashboardPage() {
 
       {/* Grouped Provider Ocean Teal Sidebar (Desktop Collapsible + Mobile Drawer) */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen bg-[#093634] text-white flex flex-col justify-between transition-all duration-300 ${
-          sidebarOpen ? "translate-x-0 w-72" : "-translate-x-full lg:translate-x-0"
-        } ${desktopSidebarCollapsed ? "lg:w-0 lg:overflow-hidden" : "lg:w-72"}`}
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen bg-[#093634] text-white flex flex-col justify-between shrink-0 transition-all duration-300 ${
+          sidebarOpen ? "translate-x-0 w-64" : "-translate-x-full lg:translate-x-0"
+        } ${desktopSidebarCollapsed ? "lg:w-0 lg:overflow-hidden" : "lg:w-64"}`}
       >
         <div className="p-5 overflow-y-auto">
           <div className="flex items-center justify-between pb-5 border-b border-white/10">

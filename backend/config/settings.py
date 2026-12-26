@@ -169,19 +169,27 @@ CORS_ALLOWED_ORIGINS = [
     origin.strip().rstrip("/")
     for origin in os.getenv(
         "CORS_ALLOWED_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
+        "http://localhost:5173,http://127.0.0.1:5173,https://rentzanzibar.vercel.app",
     ).split(",")
     if origin.strip()
+]
+if "https://rentzanzibar.vercel.app" not in CORS_ALLOWED_ORIGINS:
+    CORS_ALLOWED_ORIGINS.append("https://rentzanzibar.vercel.app")
+
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https://rentzanzibar.*\.vercel\.app$",
 ]
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip().rstrip("/")
     for origin in os.getenv(
         "CSRF_TRUSTED_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
+        "http://localhost:5173,http://127.0.0.1:5173,https://rentzanzibar.vercel.app",
     ).split(",")
     if origin.strip()
 ]
+if "https://rentzanzibar.vercel.app" not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append("https://rentzanzibar.vercel.app")
 if RENDER_EXTERNAL_HOSTNAME:
     render_origin = f"https://{RENDER_EXTERNAL_HOSTNAME}"
     if render_origin not in CSRF_TRUSTED_ORIGINS:
