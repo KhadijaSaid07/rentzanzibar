@@ -15,7 +15,8 @@ RentZanzibar/
 │   │   ├── accounts/   # Custom User model, roles, JWT auth, user management
 │   │   ├── locations/  # Zanzibar Island -> Region -> District -> Shehia
 │   │   ├── categories/ # 5 rental categories and asset types
-│   │   └── providers/  # Provider registration and admin verification
+│   │   ├── providers/  # Provider registration and admin verification
+│   │   └── listings/   # Rental assets, photos, favourites, and listing approval
 │   ├── media/          # Uploaded files (ignored by Git)
 │   └── manage.py
 ├── frontend/           # React + Tailwind CSS + Motion (upcoming)
@@ -105,6 +106,12 @@ cd backend
 - Private document uploads (`PDF`, `JPG`, `PNG`, `WEBP`, max 5 MB) restricted to the owning provider and administrators.
 - Admin verification workflow (`approved`, `rejected`, `correction_required`, `suspended`) recording reviewer, timestamp, and decision reason.
 - Only approved providers appear on `/api/v1/providers/public/`, and private addresses/documents are never exposed publicly.
+
+### Module 5 — Asset Registration & Listing Approval
+- Reusable `Asset`, `AssetImage`, `AssetFeature`, and `Favourite` models supporting all 5 rental categories and both individual and quantity-based inventory.
+- Only approved providers can create/manage assets (`/api/v1/listings/my/`).
+- Separate administrator moderation (`/api/v1/listings/admin/{id}/decision/`) required before listings appear publicly; major edits to approved listings automatically trigger reapproval.
+- Public marketplace browsing, filtering, side-by-side comparison, and related rentals (`/api/v1/listings/`, `/compare/`, `/{id}/related/`) work without login and hide private addresses.
 
 ## Running Automated Tests
 

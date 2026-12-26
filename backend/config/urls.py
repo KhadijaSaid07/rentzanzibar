@@ -28,6 +28,8 @@ urlpatterns = [
     path("api/v1/", include("apps.categories.urls")),
     # Module 4: Provider registration and verification
     path("api/v1/", include("apps.providers.urls")),
+    # Module 5: Asset registration and listing approval
+    path("api/v1/", include("apps.listings.urls")),
 ]
 
 if settings.DEBUG:
