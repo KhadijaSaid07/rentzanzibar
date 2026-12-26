@@ -51,7 +51,7 @@ export default function Navbar() {
   const handleLogout = async () => {
     await logout();
     setMobileOpen(false);
-    navigate("/");
+    navigate("/login", { replace: true });
   };
 
   const dashboardPath = getDashboardPathForRole(user?.role);
