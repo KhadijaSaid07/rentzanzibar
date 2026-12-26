@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 268 56" fill="none" role="img" aria-label="RentZanzibar Logo">
+  <!-- Compact geometric house-pin-door mark -->
+  <rect x="2" y="4" width="48" height="48" rx="11" fill="#183B3A"/>
+  <path
+    d="M26 11.5L39.5 21.6V29.9C39.5 36.4 33.6 41.6 26 45.2C18.4 41.6 12.5 36.4 12.5 29.9V21.6L26 11.5Z"
+    fill="#F8F6F1"
+  />
+  <path
+    d="M15.2 22.8L26 14.6L36.8 22.8"
+    stroke="#D8B990"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M20.8 37V29.2C20.8 26.1 23.1 23.6 26 23.6C28.9 23.6 31.2 26.1 31.2 29.2V37H20.8Z"
+    fill="#183B3A"
+  />
+  <circle cx="26" cy="29.9" r="2.1" fill="#C96D4B"/>
+
+  <!-- Wordmark -->
+  <text x="62" y="31" fill="#183B3A" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="700" letter-spacing="-0.4">
+    Rent<tspan fill="#C96D4B">Zanzibar</tspan>
+  </text>
+  <text x="63" y="45" fill="#5A6065" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" letter-spacing="1.6">
+    FIND IT. RENT IT. MANAGE IT.
+  </text>
+</svg>

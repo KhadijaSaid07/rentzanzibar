@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/* RentZanzibar Zanzibar-Inspired Design Tokens */
+@theme {
+  --color-teal-deep: #183B3A;
+  --color-teal-hover: #122E2D;
+  --color-teal-soft: #E8F0EF;
+  --color-sand: #D8B990;
+  --color-sand-soft: #F3EAD9;
+  --color-canvas: #F8F6F1;
+  --color-surface: #FFFFFF;
+  --color-terracotta: #C96D4B;
+  --color-terracotta-hover: #B25B3B;
+  --color-charcoal: #303438;
+  --color-muted: #5F666C;
+  --color-border-warm: #E5DFD3;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color: #303438;
+  background-color: #F8F6F1;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, .font-display {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+/* Smooth focus rings matching Deep Teal brand */
+:focus-visible {
+  outline: 2px solid #183B3A;
+  outline-offset: 2px;
+}
+
+/* Subtle horizontal scrollbar for comparison tables on mobile */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D8B990;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F8F6F1;
+}

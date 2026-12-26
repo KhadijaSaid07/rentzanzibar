@@ -19,7 +19,9 @@ RentZanzibar/
 │   │   └── listings/   # Rental assets, photos, favourites, and listing approval
 │   ├── media/          # Uploaded files (ignored by Git)
 │   └── manage.py
-├── frontend/           # React + Tailwind CSS + Motion (upcoming)
+├── frontend/           # React + Vite + Tailwind CSS + Motion public marketplace
+│   ├── public/         # Original SVG RentZanzibar logo, icon, and favicon
+│   └── src/            # Components, pages, contexts, services, styles
 ├── database/           # Seed data and schema documentation
 ├── docs/               # Project documentation
 └── screenshots/        # Application screenshots
@@ -85,6 +87,16 @@ cd backend
 - **Health Check:** `http://127.0.0.1:8000/api/v1/health/`
 - **Django Admin:** `http://127.0.0.1:8000/admin/`
 
+### 6. Run the Frontend Development Server
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+- **Public Marketplace:** `http://127.0.0.1:5173/` (Vite proxies `/api` and `/media` to Django on port `8000`)
+
 ## Completed Modules
 
 ### Module 1 — Project Setup & PostgreSQL Connection
@@ -112,6 +124,12 @@ cd backend
 - Only approved providers can create/manage assets (`/api/v1/listings/my/`).
 - Separate administrator moderation (`/api/v1/listings/admin/{id}/decision/`) required before listings appear publicly; major edits to approved listings automatically trigger reapproval.
 - Public marketplace browsing, filtering, side-by-side comparison, and related rentals (`/api/v1/listings/`, `/compare/`, `/{id}/related/`) work without login and hide private addresses.
+
+### Module 6 — Public Marketplace & Frontend Foundation
+- React + Vite + Tailwind CSS + Motion frontend styled with the Zanzibar colour palette (`#183B3A`, `#D8B990`, `#F8F6F1`, `#C96D4B`, `#303438`).
+- Original geometric SVG RentZanzibar logo (`rentzanzibar-logo.svg`, `rentzanzibar-icon.svg`, `favicon.svg`).
+- All 13 public pages wired to the live Django REST API (Home, Explore with dependent Zanzibar location filters, Category Details, Rental Details with login-preserving Rent Now flow, Compare Rentals, Become a Provider, Login, Register, About, How It Works, Contact, Privacy, Terms).
+- English, Kiswahili, and Arabic (RTL) language switcher built into the navigation bar.
 
 ## Running Automated Tests
 
