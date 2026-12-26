@@ -64,6 +64,8 @@ class PublicListingViewSet(viewsets.ReadOnlyModelViewSet):
             )
             .select_related(
                 "provider",
+                "responsible_staff",
+                "responsible_staff__user",
                 "category",
                 "asset_type",
                 "island",
@@ -156,6 +158,8 @@ class ProviderAssetViewSet(viewsets.ModelViewSet):
             Asset.objects.filter(provider__user=self.request.user)
             .select_related(
                 "provider",
+                "responsible_staff",
+                "responsible_staff__user",
                 "category",
                 "asset_type",
                 "island",

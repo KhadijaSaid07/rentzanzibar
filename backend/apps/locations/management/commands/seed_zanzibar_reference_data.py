@@ -176,10 +176,25 @@ RENTAL_CATEGORIES = [
         ],
     },
     {
+        "name": "Bridal, Attire & Wedding Decor",
+        "description": "Wedding dresses, bridal gowns, bridal makeup and styling (wapambaji), wedding hall and stage decoration (kupamba), traditional wedding attire, groom suits, and bridal accessories.",
+        "icon_name": "Crown",
+        "display_order": 5,
+        "asset_types": [
+            ("Wedding Dress", AssetType.TrackingMode.INDIVIDUAL, ["size", "color", "style", "dry_cleaning_included"]),
+            ("Bridal Gown", AssetType.TrackingMode.INDIVIDUAL, ["size", "color", "style", "dry_cleaning_included"]),
+            ("Bridal Makeup & Styling (Wapambaji)", AssetType.TrackingMode.INDIVIDUAL, ["service_type", "home_service", "trial_included", "hours_covered"]),
+            ("Wedding Decoration (Kupamba)", AssetType.TrackingMode.QUANTITY, ["theme", "color_palette", "setup_included", "guest_capacity"]),
+            ("Traditional Wedding Attire", AssetType.TrackingMode.QUANTITY, ["size", "color", "fabric", "accessories_included"]),
+            ("Groom Suit", AssetType.TrackingMode.INDIVIDUAL, ["size", "color", "pieces_included", "dry_cleaning_included"]),
+            ("Bridal Accessories", AssetType.TrackingMode.QUANTITY, ["item_type", "color", "pieces_count"]),
+        ],
+    },
+    {
         "name": "Other Rentable Assets",
         "description": "Laptops, printers, cameras, office furniture, agricultural equipment, and other approved rentable items.",
         "icon_name": "Package",
-        "display_order": 5,
+        "display_order": 6,
         "asset_types": [
             ("Laptop", AssetType.TrackingMode.QUANTITY, ["brand", "processor", "ram_gb", "storage_gb"]),
             ("Printer", AssetType.TrackingMode.QUANTITY, ["brand", "printer_type", "color_support"]),

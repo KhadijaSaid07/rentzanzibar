@@ -111,6 +111,20 @@ class Asset(models.Model):
     # Category-specific key-value specifications
     specifications = models.JSONField(default=dict, blank=True)
 
+    # Person responsible for managing/handing over this specific asset
+    responsible_staff = models.ForeignKey(
+        "staff.BusinessStaff",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_assets",
+    )
+    responsible_person_name = models.CharField(
+        max_length=150,
+        blank=True,
+        help_text="Name of the caretaker, manager, or owner responsible for this asset.",
+    )
+
     # Approval & moderation
     status = models.CharField(
         max_length=25,

@@ -2,7 +2,9 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.audit_logs.models import log_activity
 from apps.categories.models import AssetType
+from apps.notifications.models import Notification, notify_admins, notify_user
 from apps.providers.serializers import PublicProviderSerializer
 
 from .models import Asset, AssetFeature, AssetImage, Favourite
@@ -59,6 +61,7 @@ class PublicAssetListSerializer(serializers.ModelSerializer):
     provider_verified = serializers.BooleanField(
         source="provider.is_approved", read_only=True
     )
+    responsible_person = serializers.SerializerMethodField()
     primary_image = serializers.SerializerMethodField()
 
     class Meta:
@@ -94,9 +97,17 @@ class PublicAssetListSerializer(serializers.ModelSerializer):
             "provider",
             "provider_name",
             "provider_verified",
+            "responsible_person",
             "primary_image",
             "created_at",
         ]
+
+    def get_responsible_person(self, obj) -> str:
+        if obj.responsible_staff_id:
+            return obj.responsible_staff.user.full_name
+        if obj.responsible_person_name:
+            return obj.responsible_person_name
+        return obj.provider.display_name
 
     def get_primary_image(self, obj) -> str | None:
         images = list(obj.images.all())
@@ -148,6 +159,7 @@ class ProviderAssetSerializer(serializers.ModelSerializer):
     district_name = serializers.CharField(source="district.name", read_only=True)
     shehia_name = serializers.CharField(source="shehia.name", read_only=True, default="")
     provider_name = serializers.CharField(source="provider.display_name", read_only=True)
+    responsible_person = serializers.SerializerMethodField()
 
     class Meta:
         model = Asset
@@ -182,6 +194,9 @@ class ProviderAssetSerializer(serializers.ModelSerializer):
             "total_quantity",
             "available_quantity",
             "specifications",
+            "responsible_staff",
+            "responsible_person_name",
+            "responsible_person",
             "status",
             "is_featured",
             "is_demo",
@@ -206,6 +221,13 @@ class ProviderAssetSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def get_responsible_person(self, obj) -> str:
+        if obj.responsible_staff_id:
+            return obj.responsible_staff.user.full_name
+        if obj.responsible_person_name:
+            return obj.responsible_person_name
+        return obj.provider.display_name
 
     def validate(self, attrs):
         instance = self.instance
@@ -376,6 +398,24 @@ class AdminAssetDecisionSerializer(serializers.Serializer):
             asset.is_featured = self.validated_data["is_featured"]
 
         asset.save()
+        notify_user(
+            recipient=asset.provider.user,
+            category=Notification.Category.LISTING,
+            title=f"Listing {decision.title()}: {asset.title}",
+            message=reason or f"Your listing '{asset.title}' is now {decision}.",
+        )
+        notify_admins(
+            category=Notification.Category.LISTING,
+            title=f"Listing {decision.title()}: {asset.title}",
+            message=f"Moderated by {admin_user.email}. {reason}".strip(),
+        )
+        log_activity(
+            actor=admin_user,
+            action=f"listing_{decision}",
+            target_type="Asset",
+            target_id=asset.id,
+            description=f"Listing '{asset.title}' marked as {decision}. {reason}".strip(),
+        )
         return asset
 
 

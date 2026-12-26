@@ -1,8 +1,11 @@
+from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
 from apps.accounts.models import User
+from apps.audit_logs.models import log_activity
+from apps.notifications.models import Notification, notify_admins, notify_user
 
 from .models import ProviderProfile, VerificationDocument, VerificationRequest
 
@@ -232,6 +235,18 @@ class ProviderApplySerializer(serializers.ModelSerializer):
             status=VerificationRequest.Status.PENDING,
             submission_notes=submission_notes,
         )
+        notify_admins(
+            category=Notification.Category.PROVIDER,
+            title=f"New Provider Application: {profile.display_name}",
+            message=f"{user.email} applied as a {profile.get_provider_type_display()}.",
+        )
+        log_activity(
+            actor=user,
+            action="provider_applied",
+            target_type="ProviderProfile",
+            target_id=profile.id,
+            description=f"{profile.display_name} submitted a provider verification request.",
+        )
         return profile
 
 
@@ -317,8 +332,128 @@ class VerificationDecisionSerializer(serializers.Serializer):
             user.is_verified = True
             user.save(update_fields=["role", "is_verified", "updated_at"])
         provider.save()
+        notify_user(
+            recipient=provider.user,
+            category=Notification.Category.PROVIDER,
+            title=f"Provider Verification {decision.replace('_', ' ').title()}",
+            message=reason or f"Your provider application status is now {decision.replace('_', ' ')}.",
+        )
+        notify_admins(
+            category=Notification.Category.PROVIDER,
+            title=f"Provider {decision.replace('_', ' ').title()}: {provider.display_name}",
+            message=f"Reviewed by {admin_user.email}. {reason}".strip(),
+        )
+        log_activity(
+            actor=admin_user,
+            action=f"provider_{decision}",
+            target_type="ProviderProfile",
+            target_id=provider.id,
+            description=f"Marked provider '{provider.display_name}' as {decision}. {reason}".strip(),
+        )
         return verification_request
 
 
 class ProviderSuspendSerializer(serializers.Serializer):
     reason = serializers.CharField(required=True, allow_blank=False)
+
+
+class AdminCreateProviderSerializer(serializers.Serializer):
+    """Allows an Administrator to directly register a provider account and profile."""
+
+    email = serializers.EmailField()
+    first_name = serializers.CharField(max_length=100)
+    last_name = serializers.CharField(max_length=100)
+    password = serializers.CharField(write_only=True, validators=[validate_password])
+    provider_type = serializers.ChoiceField(choices=ProviderProfile.ProviderType.choices)
+    display_name = serializers.CharField(max_length=150)
+    business_name = serializers.CharField(max_length=180, required=False, allow_blank=True, default="")
+    business_registration_number = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default=""
+    )
+    contact_phone = serializers.CharField(max_length=20)
+    contact_email = serializers.EmailField(required=False)
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    island = serializers.PrimaryKeyRelatedField(
+        queryset=ProviderProfile._meta.get_field("island").remote_field.model.objects.all()
+    )
+    region = serializers.PrimaryKeyRelatedField(
+        queryset=ProviderProfile._meta.get_field("region").remote_field.model.objects.all()
+    )
+    district = serializers.PrimaryKeyRelatedField(
+        queryset=ProviderProfile._meta.get_field("district").remote_field.model.objects.all()
+    )
+    shehia = serializers.PrimaryKeyRelatedField(
+        queryset=ProviderProfile._meta.get_field("shehia").remote_field.model.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    auto_approve = serializers.BooleanField(default=True)
+
+    def validate_email(self, value):
+        normalized = value.strip().lower()
+        if User.objects.filter(email=normalized).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return normalized
+
+    def validate(self, attrs):
+        validate_provider_location_and_type(attrs)
+        return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        admin_user = self.context["request"].user
+        auto_approve = validated_data.pop("auto_approve", True)
+        password = validated_data.pop("password")
+        email = validated_data.pop("email")
+        first_name = validated_data.pop("first_name")
+        last_name = validated_data.pop("last_name")
+        contact_email = validated_data.pop("contact_email", None) or email
+
+        user = User.objects.create_user(
+            email=email,
+            password=password,
+            first_name=first_name,
+            last_name=last_name,
+            phone_number=validated_data.get("contact_phone", ""),
+            role=User.Role.PROVIDER if auto_approve else User.Role.CUSTOMER,
+            is_verified=auto_approve,
+        )
+
+        now = timezone.now()
+        profile = ProviderProfile.objects.create(
+            user=user,
+            contact_email=contact_email,
+            verification_status=(
+                ProviderProfile.VerificationStatus.APPROVED
+                if auto_approve
+                else ProviderProfile.VerificationStatus.PENDING
+            ),
+            verified_at=now if auto_approve else None,
+            verified_by=admin_user if auto_approve else None,
+            **validated_data,
+        )
+        VerificationRequest.objects.create(
+            provider=profile,
+            status=(
+                VerificationRequest.Status.APPROVED
+                if auto_approve
+                else VerificationRequest.Status.PENDING
+            ),
+            submission_notes="Created directly by administrator.",
+            reviewed_by=admin_user if auto_approve else None,
+            reviewed_at=now if auto_approve else None,
+            decision_reason="Approved on creation by administrator." if auto_approve else "",
+        )
+        log_activity(
+            actor=admin_user,
+            action="provider_created_by_admin",
+            target_type="ProviderProfile",
+            target_id=profile.id,
+            description=f"Administrator created provider '{profile.display_name}' ({profile.verification_status}).",
+        )
+        notify_admins(
+            category=Notification.Category.PROVIDER,
+            title=f"Provider Added: {profile.display_name}",
+            message=f"Added by {admin_user.email} with status {profile.verification_status}.",
+        )
+        return profile

@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import parsers, status, viewsets
 from rest_framework.decorators import action
@@ -6,10 +7,14 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
 from apps.accounts.permissions import IsAdminOrSuperAdmin
+from apps.audit_logs.models import log_activity
+from apps.notifications.models import Notification, notify_admins, notify_user
 
 from .models import ProviderProfile, VerificationDocument, VerificationRequest
 from .serializers import (
+    AdminCreateProviderSerializer,
     ProviderApplySerializer,
     ProviderProfileDetailSerializer,
     ProviderResubmitSerializer,
@@ -232,6 +237,58 @@ class AdminProviderProfileViewSet(viewsets.ReadOnlyModelViewSet):
     search_fields = ["display_name", "business_name", "user__email", "contact_phone"]
 
     @extend_schema(
+        summary="Create a provider directly (Admin)",
+        request=AdminCreateProviderSerializer,
+        responses={201: ProviderProfileDetailSerializer},
+        tags=["Provider Verification"],
+    )
+    @action(detail=False, methods=["post"], url_path="create-provider")
+    def create_provider(self, request):
+        serializer = AdminCreateProviderSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        profile = serializer.save()
+        return Response(
+            ProviderProfileDetailSerializer(profile).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(
+        summary="Approve or reactivate a provider profile directly (Admin)",
+        request=None,
+        responses={200: ProviderProfileDetailSerializer},
+        tags=["Provider Verification"],
+    )
+    @action(detail=True, methods=["post"], url_path="approve")
+    @transaction.atomic
+    def approve(self, request, pk=None):
+        provider = self.get_object()
+        provider.verification_status = ProviderProfile.VerificationStatus.APPROVED
+        provider.verified_at = timezone.now()
+        provider.verified_by = request.user
+        provider.suspension_reason = ""
+        provider.save()
+        if provider.user.role == User.Role.CUSTOMER:
+            provider.user.role = User.Role.PROVIDER
+        provider.user.is_verified = True
+        provider.user.save(update_fields=["role", "is_verified", "updated_at"])
+        log_activity(
+            actor=request.user,
+            action="provider_approved",
+            target_type="ProviderProfile",
+            target_id=provider.id,
+            description=f"Approved/reactivated provider '{provider.display_name}'.",
+        )
+        notify_user(
+            recipient=provider.user,
+            category=Notification.Category.PROVIDER,
+            title="Provider Account Approved",
+            message="Your provider profile is approved and active on RentZanzibar.",
+        )
+        return Response(ProviderProfileDetailSerializer(provider).data)
+
+    @extend_schema(
         summary="Suspend a provider account (Admin)",
         request=ProviderSuspendSerializer,
         responses={200: ProviderProfileDetailSerializer},
@@ -242,10 +299,29 @@ class AdminProviderProfileViewSet(viewsets.ReadOnlyModelViewSet):
         provider = self.get_object()
         serializer = ProviderSuspendSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        reason = serializer.validated_data["reason"]
         provider.verification_status = ProviderProfile.VerificationStatus.SUSPENDED
-        provider.suspension_reason = serializer.validated_data["reason"]
+        provider.suspension_reason = reason
         provider.save(
             update_fields=["verification_status", "suspension_reason", "updated_at"]
+        )
+        log_activity(
+            actor=request.user,
+            action="provider_suspended",
+            target_type="ProviderProfile",
+            target_id=provider.id,
+            description=f"Suspended provider '{provider.display_name}': {reason}",
+        )
+        notify_user(
+            recipient=provider.user,
+            category=Notification.Category.PROVIDER,
+            title="Provider Account Suspended",
+            message=f"Your provider profile has been suspended. Reason: {reason}",
+        )
+        notify_admins(
+            category=Notification.Category.PROVIDER,
+            title=f"Provider Suspended: {provider.display_name}",
+            message=f"Suspended by {request.user.email}. Reason: {reason}",
         )
         return Response(ProviderProfileDetailSerializer(provider).data)
 

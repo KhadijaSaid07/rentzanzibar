@@ -30,6 +30,19 @@ urlpatterns = [
     path("api/v1/", include("apps.providers.urls")),
     # Module 5: Asset registration and listing approval
     path("api/v1/", include("apps.listings.urls")),
+    # Module 7: Availability and booking management
+    path("api/v1/", include("apps.bookings.urls")),
+    # Module 8: Payments, deposits, and commissions
+    path("api/v1/", include("apps.payments.urls")),
+    # Module 9: Business staff, maintenance, expenses, and owner summary
+    path("api/v1/", include("apps.staff.urls")),
+    path("api/v1/", include("apps.maintenance.urls")),
+    # Module 10 & 11: Reviews, complaints, and platform reports / CSV export
+    path("api/v1/", include("apps.reviews.urls")),
+    path("api/v1/", include("apps.reports.urls")),
+    # Audit logs, notifications, and public contact inbox
+    path("api/v1/", include("apps.audit_logs.urls")),
+    path("api/v1/", include("apps.notifications.urls")),
 ]
 
 if settings.DEBUG:

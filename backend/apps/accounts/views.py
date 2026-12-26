@@ -8,6 +8,8 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from apps.audit_logs.models import log_activity
+
 from .models import User
 from .permissions import IsAdminOrSuperAdmin, IsSuperAdmin
 from .serializers import (
@@ -64,7 +66,18 @@ class LoginView(TokenObtainPairView):
 
     @extend_schema(summary="Log in with email and password", tags=["Authentication"])
     def post(self, request, *args, **kwargs):
-        return super().post(request, *args, **kwargs)
+        response = super().post(request, *args, **kwargs)
+        if response.status_code == status.HTTP_200_OK:
+            user_data = response.data.get("user", {})
+            user_obj = User.objects.filter(id=user_data.get("id")).first()
+            log_activity(
+                actor=user_obj,
+                action="user_login",
+                target_type="User",
+                target_id=user_data.get("id", ""),
+                description=f"{user_data.get('email', 'User')} logged in.",
+            )
+        return response
 
 
 class RefreshTokenView(TokenRefreshView):
@@ -175,6 +188,18 @@ class UserManagementViewSet(viewsets.ModelViewSet):
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
 
+    def partial_update(self, request, *args, **kwargs):
+        response = super().partial_update(request, *args, **kwargs)
+        if response.status_code == status.HTTP_200_OK:
+            log_activity(
+                actor=request.user,
+                action="user_updated",
+                target_type="User",
+                target_id=response.data.get("id", ""),
+                description=f"Updated user account {response.data.get('email', '')}.",
+            )
+        return response
+
     @extend_schema(
         summary="Create an Administrator account (Super Admin only)",
         request=CreateAdminSerializer,
@@ -191,6 +216,13 @@ class UserManagementViewSet(viewsets.ModelViewSet):
         serializer = CreateAdminSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         admin_user = serializer.save()
+        log_activity(
+            actor=request.user,
+            action="admin_created",
+            target_type="User",
+            target_id=admin_user.id,
+            description=f"Created administrator account {admin_user.email}.",
+        )
         return Response(
             UserSerializer(admin_user).data,
             status=status.HTTP_201_CREATED,

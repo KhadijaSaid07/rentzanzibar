@@ -26,10 +26,10 @@ class CategoryAPITests(APITestCase):
         )
         call_command("seed_zanzibar_reference_data")
 
-    def test_public_can_browse_five_categories_and_filter_asset_types(self):
+    def test_public_can_browse_categories_and_filter_asset_types(self):
         cat_resp = self.client.get(reverse("category-list"))
         self.assertEqual(cat_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(cat_resp.data["count"], 5)
+        self.assertEqual(cat_resp.data["count"], 6)
 
         qty_resp = self.client.get(
             reverse("asset-type-list"),
