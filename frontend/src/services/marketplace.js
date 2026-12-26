@@ -22,6 +22,10 @@ export const marketplaceApi = {
   createBooking: (payload) => api.post("/bookings/", payload),
   getMyBookings: (params) => api.get("/bookings/", { params }),
   submitContactMessage: (payload) => api.post("/contact/", payload),
+  getNotifications: (params) => api.get("/notifications/", { params }),
+  markNotificationRead: (id) => api.post(`/notifications/${id}/read/`),
+  clearNotification: (id) => api.delete(`/notifications/${id}/`),
+  clearAllNotifications: () => api.post("/notifications/clear-all/"),
 };
 
 export const authApi = {

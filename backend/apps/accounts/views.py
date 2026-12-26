@@ -227,6 +227,41 @@ class UserManagementViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         response = super().partial_update(request, *args, **kwargs)
+        updated_user = self.get_object()
+        if updated_user.role == User.Role.PROVIDER and updated_user.is_verified:
+            try:
+                from django.utils import timezone
+                from apps.locations.models import District
+                from apps.providers.models import ProviderProfile
+
+                if not hasattr(updated_user, "provider_profile"):
+                    district = District.objects.select_related("region__island").first()
+                    if district:
+                        ProviderProfile.objects.create(
+                            user=updated_user,
+                            provider_type=ProviderProfile.ProviderType.INDIVIDUAL,
+                            display_name=updated_user.full_name or updated_user.email,
+                            contact_phone=updated_user.phone_number or "+255000000000",
+                            contact_email=updated_user.email,
+                            island=district.region.island,
+                            region=district.region,
+                            district=district,
+                            verification_status=ProviderProfile.VerificationStatus.APPROVED,
+                            verified_at=timezone.now(),
+                            verified_by=request.user,
+                        )
+                else:
+                    profile = updated_user.provider_profile
+                    if profile.verification_status != ProviderProfile.VerificationStatus.APPROVED:
+                        profile.verification_status = ProviderProfile.VerificationStatus.APPROVED
+                        profile.verified_at = timezone.now()
+                        profile.verified_by = request.user
+                        profile.save(
+                            update_fields=["verification_status", "verified_at", "verified_by", "updated_at"]
+                        )
+            except Exception:
+                pass
+        return response
         if response.status_code == status.HTTP_200_OK:
             log_activity(
                 actor=request.user,

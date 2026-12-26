@@ -417,21 +417,21 @@ export default function ProviderDashboardPage() {
   const initials = `${user.first_name?.[0] || "P"}${user.last_name?.[0] || ""}`.toUpperCase();
 
   return (
-    <div className="min-h-screen flex rz-canvas-bg text-[#1C2428] overflow-x-hidden">
+    <div className="h-screen w-screen overflow-hidden flex rz-canvas-bg text-[#1C2428]">
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 bg-black/45 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-40 lg:hidden"
         />
       )}
 
-      {/* Grouped Provider Ocean Teal Sidebar (Desktop Collapsible + Mobile Drawer) */}
+      {/* Fixed Full-Height Provider Ocean Teal Sidebar (Never cuts off, never jumps) */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen bg-[#093634] text-white flex flex-col justify-between shrink-0 transition-all duration-300 ${
+        className={`fixed lg:relative inset-y-0 left-0 z-50 h-full bg-gradient-to-b from-[#093634] via-[#0B3F3C] to-[#072A28] text-white flex flex-col justify-between shrink-0 transition-all duration-300 shadow-xl lg:shadow-none ${
           sidebarOpen ? "translate-x-0 w-64" : "-translate-x-full lg:translate-x-0"
         } ${desktopSidebarCollapsed ? "lg:w-0 lg:overflow-hidden" : "lg:w-64"}`}
       >
-        <div className="p-5 overflow-y-auto">
+        <div className="p-5 overflow-y-auto flex-1">
           <div className="flex items-center justify-between pb-5 border-b border-white/10">
             <div className="flex items-center gap-3">
               <img
@@ -513,9 +513,9 @@ export default function ProviderDashboardPage() {
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-lg border-b border-[#E6DFD3] px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+      {/* Main Content Shell (Fixed Top Header + Independently Scrollable Body) */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <header className="shrink-0 z-30 bg-white/95 backdrop-blur-lg border-b border-[#E6DFD3] px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -614,6 +614,7 @@ export default function ProviderDashboardPage() {
           </div>
         </header>
 
+        <div className="flex-1 overflow-y-auto flex flex-col">
         <AnimatePresence>
           {toast && (
             <motion.div
@@ -634,23 +635,63 @@ export default function ProviderDashboardPage() {
           )}
         </AnimatePresence>
 
-        <main className="p-4 sm:p-8 flex-1">
-          {/* OVERVIEW - Structured Workspace & Tinted Financial Summary */}
+        <main className="p-4 sm:p-8 flex-1 w-full max-w-6xl mx-auto">
+          {/* OVERVIEW - Photographic Coastal Hero & Tinted Financial Summary */}
           {activeTab === "overview" && (
             <div className="space-y-6">
+              {/* Photographic Zanzibar Provider Hero Banner */}
+              <div className="relative rounded-3xl overflow-hidden border border-[#E2C290]/40 bg-[#093634] text-white min-h-[200px] flex items-end">
+                <img
+                  src="/images/cat-properties.jpg"
+                  alt="Zanzibar rentals"
+                  className="absolute inset-0 w-full h-full object-cover opacity-50"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#093634]/95 via-[#0E4D4A]/80 to-[#093634]/45" />
+                <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col md:flex-row md:items-end justify-between gap-5">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-[#E2C290]/45 text-[11px] font-semibold text-[#E2C290] mb-3">
+                      <Sparkles className="w-3.5 h-3.5" /> Verified Zanzibar Provider
+                    </span>
+                    <h2 className="font-display text-2xl sm:text-3xl font-semibold">
+                      {summary?.provider_name || `${user.first_name} ${user.last_name}`}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#D1E3E1] mt-1">
+                      {user.email} - Manage your properties, vehicles, bridal & event assets
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    <motion.button
+                      whileHover={{ y: -2, scale: 1.03 }}
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
+                      onClick={openCreateAssetModal}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#D95D39] hover:bg-[#BF4B2A] text-white text-xs font-semibold cursor-pointer shadow-lg shadow-black/20"
+                    >
+                      <Plus className="w-4 h-4" /> Add Rental Asset
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ y: -2, scale: 1.03 }}
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
+                      onClick={() => setActiveTab("bookings")}
+                      className="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      View Bookings ({bookings.length})
+                    </motion.button>
+                  </div>
+                </div>
+              </div>
+
               {/* Structured Provider Workspace Card */}
               <div className="bg-white border border-[#E6DFD3] rounded-2xl p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-widest text-[#19726D]">
-                      PROVIDER WORKSPACE
+                      INVENTORY & STATUS
                     </p>
-                    <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#0E4D4A] mt-1">
-                      {summary?.provider_name || `${user.first_name} ${user.last_name}`}
-                    </h2>
-                    <p className="text-xs text-[#5A656C] mt-0.5">
-                      {user.email} - {user.role_display}
-                    </p>
+                    <h3 className="font-display text-xl font-semibold text-[#0E4D4A] mt-0.5">
+                      Business Overview
+                    </h3>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="px-3 py-1 rounded-full bg-[#E5F3F1] text-[#0E4D4A] text-xs font-semibold capitalize">
@@ -1277,10 +1318,11 @@ export default function ProviderDashboardPage() {
             </div>
           )}
         </main>
-        <footer className="border-t border-[#E6DFD3] bg-white/80 px-6 py-3 flex items-center justify-between text-xs text-[#5A656C]">
-          <span>Copyright © {new Date().getFullYear()} RentZanzibar</span>
-          <span>Version 1.0.0</span>
+        <footer className="border-t border-[#E6DFD3] bg-white/80 px-6 py-3 flex items-center justify-between text-xs text-[#5A656C] shrink-0">
+          <span>Copyright (c) {new Date().getFullYear()} RentZanzibar - Provider Portal</span>
+          <span className="font-semibold text-[#0E4D4A]">Version 1.0.0</span>
         </footer>
+        </div>
       </div>
 
       {/* Add / Edit Asset Modal with Multi-Photo Upload */}
@@ -1483,11 +1525,11 @@ export default function ProviderDashboardPage() {
                   </div>
                 )}
 
-                {/* Upload One or More Photos */}
-                <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-[#0E4D4A]/40 bg-[#FAF8F4] text-xs font-semibold text-[#0E4D4A] cursor-pointer hover:bg-[#E5F3F1]/60">
+                {/* Upload One or More Photos + Live Previews */}
+                <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-[#0E4D4A]/40 bg-[#FAF8F4] text-xs font-semibold text-[#0E4D4A] cursor-pointer hover:bg-[#E5F3F1]/60 transition-colors">
                   <ImagePlus className="w-4 h-4" />
                   {assetFiles.length > 0
-                    ? `${assetFiles.length} photo(s) selected`
+                    ? `${assetFiles.length} photo(s) ready to upload (click to add/change)`
                     : "Upload one or more photographs (JPG, PNG, WEBP)"}
                   <input
                     type="file"
@@ -1497,6 +1539,33 @@ export default function ProviderDashboardPage() {
                     className="hidden"
                   />
                 </label>
+
+                {assetFiles.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {assetFiles.map((file, idx) => (
+                      <div
+                        key={`${file.name}-${idx}`}
+                        className="relative w-16 h-14 rounded-lg overflow-hidden border border-[#0E4D4A]/30"
+                      >
+                        <img
+                          src={URL.createObjectURL(file)}
+                          alt={file.name}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAssetFiles((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="absolute top-0.5 right-0.5 bg-red-600 text-white rounded-full p-0.5 cursor-pointer"
+                          title="Remove selected photo"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <button
                   type="submit"
