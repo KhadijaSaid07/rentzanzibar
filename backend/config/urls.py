@@ -5,7 +5,7 @@ Root URL configuration for RentZanzibar backend.
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.core.views import HealthCheckView
@@ -21,6 +21,8 @@ urlpatterns = [
     ),
     # System health check (verifies API and PostgreSQL connectivity)
     path("api/v1/health/", HealthCheckView.as_view(), name="api-health"),
+    # Module 2: Authentication and user management
+    path("api/v1/", include("apps.accounts.urls")),
 ]
 
 if settings.DEBUG:
