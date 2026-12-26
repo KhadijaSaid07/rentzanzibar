@@ -1,6 +1,14 @@
 import axios from "axios";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+function normalizeApiBaseUrl(rawUrl) {
+  const cleaned = (rawUrl || "/api/v1").trim().replace(/\/+$/, "");
+  if (cleaned === "/api/v1" || cleaned.endsWith("/api/v1")) {
+    return cleaned;
+  }
+  return `${cleaned}/api/v1`;
+}
+
+const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 // Use sessionStorage so different browser tabs can stay logged in as different roles simultaneously
 export const tokenStorage = {
