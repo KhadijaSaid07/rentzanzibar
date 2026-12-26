@@ -2,73 +2,115 @@
 
 **Find it. Rent it. Manage it.**
 
-A multilingual rental marketplace and management system connecting customers with verified property, vehicle, equipment, and other rental providers across Unguja and Pemba, Zanzibar.
+A multi-category rental marketplace and management system connecting customers with verified individuals and businesses offering rental services across Unguja and Pemba, Zanzibar.
 
-## Project Architecture
+## Project Structure
 
 ```text
 RentZanzibar/
-├── backend/            # Django + Django REST Framework + PostgreSQL API
+├── backend/            # Django + DRF + PostgreSQL REST API
 │   ├── config/         # Project settings, URLs, WSGI/ASGI
-│   ├── apps/           # Modular Django applications (one per domain)
-│   ├── media/          # User-uploaded images and documents (git-ignored)
+│   ├── apps/
+│   │   ├── core/       # Health check endpoint
+│   │   ├── accounts/   # Custom User model, roles, JWT auth, user management
+│   │   ├── locations/  # Zanzibar Island -> Region -> District -> Shehia
+│   │   └── categories/ # 5 rental categories and asset types
+│   ├── media/          # Uploaded files (ignored by Git)
 │   └── manage.py
-├── frontend/           # React + Vite + Tailwind CSS + Motion (Module 6+)
+├── frontend/           # React + Tailwind CSS + Motion (upcoming)
 ├── database/           # Seed data and schema documentation
-├── docs/               # Technical and user documentation
+├── docs/               # Project documentation
 └── screenshots/        # Application screenshots
 ```
 
-## Technology Stack
+## Tech Stack
 
-- **Backend:** Python 3.12, Django, Django REST Framework, Simple JWT, Django Filter, django-cors-headers, drf-spectacular (Swagger/OpenAPI)
+- **Backend:** Python 3.12, Django 5.2, Django REST Framework, Simple JWT, Django Filter, django-cors-headers, drf-spectacular (Swagger UI)
 - **Database:** PostgreSQL (`rent_db`)
 - **Frontend:** React.js, JavaScript, Tailwind CSS, React Router DOM, Axios, Motion for React, Lucide React
 
-## Module 1 Setup (Backend & PostgreSQL)
+## Setup Instructions
 
-### 1. Create the PostgreSQL Database
+### 1. PostgreSQL Database (`rent_db`)
 
-Ensure PostgreSQL is running and create the `rent_db` database:
+Make sure PostgreSQL is running, create the database, and set your local password:
 
 ```bash
 sudo systemctl start postgresql
 sudo -u postgres psql -c "CREATE DATABASE rent_db;"
 ```
 
-### 2. Configure Environment Variables
+If your `postgres` user does not have a password yet, set one privately in `psql`:
 
-Copy the example environment file and set your private database password:
+```bash
+sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'your_private_password';"
+```
+
+### 2. Environment Variables
+
+Copy the example file and add your private database password:
 
 ```bash
 cp backend/.env.example backend/.env
 ```
 
-Edit `backend/.env` and update `DB_USER`, `DB_PASSWORD`, and `DJANGO_SECRET_KEY`. Never commit `.env` to Git.
+Edit `backend/.env` and set `DB_USER`, `DB_PASSWORD`, and `DJANGO_SECRET_KEY`. Never commit `.env` to Git.
 
-### 3. Install Backend Dependencies
+### 3. Virtual Environment & Dependencies
 
 ```bash
 python3 -m venv backend/.venv
 backend/.venv/bin/pip install -r backend/requirements.txt
 ```
 
-### 4. Run Migrations and Create a Superuser
+### 4. Migrations, Seed Data & Superuser
 
 ```bash
 cd backend
 .venv/bin/python manage.py migrate
+.venv/bin/python manage.py seed_zanzibar_reference_data
 .venv/bin/python manage.py createsuperuser
 ```
 
-### 5. Run the Development Server
+### 5. Run the Backend Server
 
 ```bash
 cd backend
 .venv/bin/python manage.py runserver
 ```
 
-- **Health Check:** `http://127.0.0.1:8000/api/v1/health/`
 - **Swagger UI:** `http://127.0.0.1:8000/api/docs/`
-- **OpenAPI Schema:** `http://127.0.0.1:8000/api/schema/`
+- **Health Check:** `http://127.0.0.1:8000/api/v1/health/`
 - **Django Admin:** `http://127.0.0.1:8000/admin/`
+
+## Completed Modules
+
+### Module 1 — Project Setup & PostgreSQL Connection
+- Django project configured with PostgreSQL (`rent_db`), `.env` support, CORS, and Swagger UI (`drf-spectacular`).
+- `GET /api/v1/health/` verifies live database connectivity.
+
+### Module 2 — Authentication & User Roles
+- Custom `User` model using email login and 5 roles: `super_admin`, `admin`, `provider`, `staff`, `customer`.
+- JWT login, token refresh, and token-blacklisted logout (`/api/v1/auth/register/`, `/login/`, `/token/refresh/`, `/logout/`, `/me/`, `/change-password/`).
+- Role-based backend permissions and admin user management (`/api/v1/users/`, `/api/v1/users/create-admin/`).
+
+### Module 3 — Zanzibar Locations & Rental Categories
+- Dependent location hierarchy: `Island -> Region -> District -> Shehia` covering Unguja and Pemba (`/api/v1/locations/islands/`, `/regions/`, `/districts/`, `/shehias/`).
+- Five main rental categories and reusable `AssetType` records supporting both `individual` and `quantity` tracking (`/api/v1/categories/`, `/api/v1/asset-types/`).
+- Management command `seed_zanzibar_reference_data` loads official Zanzibar islands, 5 regions, 11 districts, shehias, and all 5 rental categories.
+
+## Running Automated Tests
+
+With PostgreSQL configured:
+
+```bash
+cd backend
+.venv/bin/python manage.py test
+```
+
+Offline unit tests (without active PostgreSQL):
+
+```bash
+cd backend
+.venv/bin/python manage.py test --settings=config.test_settings
+```

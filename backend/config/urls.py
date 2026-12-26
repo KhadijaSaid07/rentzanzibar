@@ -23,6 +23,9 @@ urlpatterns = [
     path("api/v1/health/", HealthCheckView.as_view(), name="api-health"),
     # Module 2: Authentication and user management
     path("api/v1/", include("apps.accounts.urls")),
+    # Module 3: Zanzibar locations and rental categories
+    path("api/v1/", include("apps.locations.urls")),
+    path("api/v1/", include("apps.categories.urls")),
 ]
 
 if settings.DEBUG:

@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     # Local RentZanzibar apps (added module by module)
     "apps.core",
     "apps.accounts",
+    "apps.locations",
+    "apps.categories",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
