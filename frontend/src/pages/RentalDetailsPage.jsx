@@ -31,6 +31,8 @@ export default function RentalDetailsPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [availabilityQuote, setAvailabilityQuote] = useState(null);
+  const [submittingBooking, setSubmittingBooking] = useState(false);
   const [bookingFeedback, setBookingFeedback] = useState("");
   const [bookingError, setBookingError] = useState("");
   const [savedFav, setSavedFav] = useState(false);
@@ -81,7 +83,24 @@ export default function RentalDetailsPage() {
     }
   };
 
-  const handleRentNow = (e) => {
+  // Live availability & price quote whenever dates or quantity change
+  useEffect(() => {
+    if (!listing || !startDate || !endDate || new Date(endDate) < new Date(startDate)) {
+      setAvailabilityQuote(null);
+      return;
+    }
+    marketplaceApi
+      .checkAvailability({
+        asset: listing.id,
+        start_date: startDate,
+        end_date: endDate,
+        quantity,
+      })
+      .then((res) => setAvailabilityQuote(res.data))
+      .catch(() => setAvailabilityQuote(null));
+  }, [listing, startDate, endDate, quantity]);
+
+  const handleRentNow = async (e) => {
     e.preventDefault();
     setBookingError("");
     setBookingFeedback("");
@@ -94,9 +113,9 @@ export default function RentalDetailsPage() {
       setBookingError("End date must be on or after the start date.");
       return;
     }
-    if (quantity < 1 || quantity > listing.available_quantity) {
+    if (availabilityQuote && !availabilityQuote.available) {
       setBookingError(
-        `Please select a quantity between 1 and ${listing.available_quantity}.`
+        `Only ${availabilityQuote.available_quantity} unit(s) available for these dates.`
       );
       return;
     }
@@ -110,9 +129,27 @@ export default function RentalDetailsPage() {
       return;
     }
 
-    setBookingFeedback(
-      `Dates (${startDate} to ${endDate}) and quantity (${quantity}) validated. Live booking submission & availability locking will connect here in Module 7.`
-    );
+    setSubmittingBooking(true);
+    try {
+      const res = await marketplaceApi.createBooking({
+        asset: listing.id,
+        start_date: startDate,
+        end_date: endDate,
+        quantity,
+      });
+      setBookingFeedback(
+        `Booking request ${res.data.booking_reference} submitted! Status: ${res.data.status_display}.`
+      );
+    } catch (err) {
+      const data = err.response?.data;
+      const msg =
+        data && typeof data === "object"
+          ? Object.values(data).flat()[0]
+          : "Could not submit booking request.";
+      setBookingError(String(msg));
+    } finally {
+      setSubmittingBooking(false);
+    }
   };
 
   if (loading) {
@@ -295,9 +332,13 @@ export default function RentalDetailsPage() {
                   {listing.provider_info?.display_name || listing.provider_name}
                 </h2>
                 <p className="text-xs text-[#5F666C] mt-1">
-                  {listing.provider_info?.provider_type_display} ·{" "}
+                  {listing.provider_info?.provider_type_display} -{" "}
                   {listing.provider_info?.district_name},{" "}
                   {listing.provider_info?.island_name}
+                </p>
+                <p className="text-xs text-[#183B3A] font-medium mt-2 px-2.5 py-1.5 rounded-lg bg-[#F8F6F1] border border-[#EFECE4]">
+                  Responsible / Managed by:{" "}
+                  <strong>{listing.responsible_person || listing.provider_name}</strong>
                 </p>
                 {listing.provider_info?.description && (
                   <p className="text-sm text-[#5F666C] mt-3 leading-relaxed">
@@ -386,23 +427,59 @@ export default function RentalDetailsPage() {
                   </div>
                 )}
 
+                {availabilityQuote && (
+                  <div className="p-3 rounded-lg bg-[#F9F7F2] border border-[#E6DFD3] text-xs space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-[#5A656C]">Availability</span>
+                      <span
+                        className={`font-semibold ${
+                          availabilityQuote.available ? "text-[#0E4D4A]" : "text-red-700"
+                        }`}
+                      >
+                        {availabilityQuote.available
+                          ? `${availabilityQuote.available_quantity} available`
+                          : "Unavailable for dates"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#5A656C]">
+                        Rental ({availabilityQuote.rental_days} day(s))
+                      </span>
+                      <span className="font-semibold">
+                        {formatMoney(availabilityQuote.rental_subtotal, availabilityQuote.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between font-bold text-[#0E4D4A] pt-1 border-t border-[#E6DFD3]">
+                      <span>Estimated Total</span>
+                      <span>
+                        {formatMoney(availabilityQuote.total_amount, availabilityQuote.currency)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 {bookingError && (
                   <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded p-2.5">
                     {bookingError}
                   </p>
                 )}
                 {bookingFeedback && (
-                  <p className="text-xs text-[#183B3A] bg-[#E8F0EF] border border-[#183B3A]/20 rounded p-2.5">
+                  <p className="text-xs text-[#0E4D4A] bg-[#E5F3F1] border border-[#0E4D4A]/20 rounded p-2.5">
                     {bookingFeedback}
                   </p>
                 )}
 
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-md bg-[#C96D4B] hover:bg-[#B25B3B] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  disabled={submittingBooking}
+                  className="w-full py-3 rounded-full bg-[#D95D39] hover:bg-[#BF4B2A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   <Calendar className="w-4 h-4" />
-                  {isAuthenticated ? "Rent Now" : "Continue to Rent Now"}
+                  {submittingBooking
+                    ? "Submitting..."
+                    : isAuthenticated
+                    ? "Submit Rental Request"
+                    : "Continue to Rent Now"}
                 </button>
               </form>
             </div>

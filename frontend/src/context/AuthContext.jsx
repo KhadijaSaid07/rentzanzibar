@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { tokenStorage } from "../services/api";
 import { authApi } from "../services/marketplace";
 
 const AuthContext = createContext(null);
@@ -8,7 +9,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("rz_access_token");
+    const token = tokenStorage.getAccess();
     if (!token) {
       setLoading(false);
       return;
@@ -17,8 +18,7 @@ export function AuthProvider({ children }) {
       .getMe()
       .then((res) => setUser(res.data))
       .catch(() => {
-        localStorage.removeItem("rz_access_token");
-        localStorage.removeItem("rz_refresh_token");
+        tokenStorage.clear();
         setUser(null);
       })
       .finally(() => setLoading(false));
@@ -26,31 +26,28 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const res = await authApi.login({ email, password });
-    localStorage.setItem("rz_access_token", res.data.access);
-    localStorage.setItem("rz_refresh_token", res.data.refresh);
+    tokenStorage.setTokens(res.data.access, res.data.refresh);
     setUser(res.data.user);
     return res.data.user;
   };
 
   const register = async (payload) => {
     const res = await authApi.register(payload);
-    localStorage.setItem("rz_access_token", res.data.access);
-    localStorage.setItem("rz_refresh_token", res.data.refresh);
+    tokenStorage.setTokens(res.data.access, res.data.refresh);
     setUser(res.data.user);
     return res.data.user;
   };
 
   const logout = async () => {
-    const refresh = localStorage.getItem("rz_refresh_token");
+    const refresh = tokenStorage.getRefresh();
     try {
       if (refresh) {
         await authApi.logout(refresh);
       }
     } catch {
-      // Clear local tokens even if token was already expired
+      // Clear tab tokens even if already expired
     } finally {
-      localStorage.removeItem("rz_access_token");
-      localStorage.removeItem("rz_refresh_token");
+      tokenStorage.clear();
       setUser(null);
     }
   };

@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { BadgeCheck, MapPin, Scale } from "lucide-react";
 import { useCompare } from "../context/CompareContext";
 import { useLanguage } from "../context/LanguageContext";
+import { getCategoryMedia } from "../utils/categoryMedia";
 import { formatMoney } from "../utils/translations";
 
 export default function RentalCard({ listing }) {
@@ -19,34 +20,24 @@ export default function RentalCard({ listing }) {
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
+      whileHover={{ y: -4 }}
       transition={{ duration: 0.3 }}
-      className="group bg-white border border-[#E5DFD3] rounded-lg overflow-hidden flex flex-col hover:border-[#D8B990] transition-colors"
+      className="group bg-white border border-[#E5DFD3] rounded-xl overflow-hidden flex flex-col hover:border-[#D8B990] transition-colors"
     >
       {/* Image */}
       <Link
         to={`/rentals/${listing.id}`}
         className="relative block aspect-[4/3] bg-[#EFECE4] overflow-hidden"
       >
-        {listing.primary_image ? (
-          <img
-            src={listing.primary_image}
-            alt={listing.title}
-            loading="lazy"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-[#E8F0EF] text-[#183B3A] p-4 text-center">
-            <img
-              src="/rentzanzibar-icon.svg"
-              alt=""
-              className="w-10 h-10 mb-2 opacity-80"
-            />
-            <span className="text-xs font-medium">{listing.asset_type_name}</span>
-          </div>
-        )}
+        <img
+          src={listing.primary_image || getCategoryMedia(listing.category_slug).image}
+          alt={listing.title}
+          loading="lazy"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        />
 
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
           <span className="px-2.5 py-1 text-[11px] font-semibold rounded bg-[#183B3A] text-white">
@@ -84,16 +75,25 @@ export default function RentalCard({ listing }) {
           {listing.title}
         </Link>
 
-        <p className="text-xs text-[#5F666C] mb-4">
+        <p className="text-xs text-[#5F666C] mb-1">
           {listing.asset_type_name}
           {listing.tracking_mode === "quantity" && (
             <span>
               {" "}
-              · {listing.available_quantity}/{listing.total_quantity}{" "}
+              - {listing.available_quantity}/{listing.total_quantity}{" "}
               {t.card.availableUnits}
             </span>
           )}
         </p>
+
+        {(listing.responsible_person || listing.provider_name) && (
+          <p className="text-[11px] text-[#5F666C] mb-3 truncate">
+            Responsible:{" "}
+            <span className="font-semibold text-[#183B3A]">
+              {listing.responsible_person || listing.provider_name}
+            </span>
+          </p>
+        )}
 
         <div className="mt-auto pt-3 border-t border-[#EFECE4] flex items-center justify-between gap-2">
           <div>

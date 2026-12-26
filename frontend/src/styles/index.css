@@ -1,51 +1,61 @@
 @import "tailwindcss";
 
-/* RentZanzibar Zanzibar-Inspired Design Tokens */
+/* RentZanzibar - Vibrant Zanzibar Coastal & Spice Palette */
 @theme {
-  --color-teal-deep: #183B3A;
-  --color-teal-hover: #122E2D;
-  --color-teal-soft: #E8F0EF;
-  --color-sand: #D8B990;
-  --color-sand-soft: #F3EAD9;
-  --color-canvas: #F8F6F1;
+  --color-ocean: #0E4D4A;
+  --color-ocean-dark: #093634;
+  --color-lagoon: #19726D;
+  --color-lagoon-soft: #E5F3F1;
+  --color-coral: #D95D39;
+  --color-coral-hover: #BF4B2A;
+  --color-sand: #E2C290;
+  --color-sand-soft: #F6EFE2;
+  --color-canvas: #F9F7F2;
   --color-surface: #FFFFFF;
-  --color-terracotta: #C96D4B;
-  --color-terracotta-hover: #B25B3B;
-  --color-charcoal: #303438;
-  --color-muted: #5F666C;
-  --color-border-warm: #E5DFD3;
+  --color-ink: #1C2428;
+  --color-muted: #5A656C;
+  --color-border-warm: #E6DFD3;
 
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 }
 
 :root {
-  color: #303438;
-  background-color: #F8F6F1;
+  color: #1C2428;
+  background-color: #F9F7F2;
   font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+/* Subtle, refined Zanzibar sunlit architectural canvas background */
+.rz-canvas-bg {
+  background-color: #F9F7F2;
+  background-image:
+    radial-gradient(at 12% 8%, rgba(25, 114, 109, 0.07) 0px, transparent 42%),
+    radial-gradient(at 88% 14%, rgba(217, 93, 57, 0.06) 0px, transparent 38%),
+    radial-gradient(at 50% 85%, rgba(226, 194, 144, 0.14) 0px, transparent 48%),
+    radial-gradient(rgba(14, 77, 74, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px;
 }
 
 h1, h2, h3, .font-display {
   font-family: "Fraunces", Georgia, serif;
 }
 
-/* Smooth focus rings matching Deep Teal brand */
 :focus-visible {
-  outline: 2px solid #183B3A;
+  outline: 2px solid #0E4D4A;
   outline-offset: 2px;
 }
 
-/* Subtle horizontal scrollbar for comparison tables on mobile */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D8B990;
+  background: #D7B98A;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F8F6F1;
+  background: #F9F7F2;
 }

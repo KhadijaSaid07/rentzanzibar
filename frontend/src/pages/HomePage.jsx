@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { motion } from "motion/react";
+import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import {
   ArrowRight,
   BadgeCheck,
   Building2,
   CalendarCheck2,
-  CheckCircle2,
+  Compass,
+  MapPin,
   Search,
   ShieldCheck,
   Users,
@@ -16,10 +17,108 @@ import PageTransition from "../components/PageTransition";
 import RentalCard from "../components/RentalCard";
 import { useLanguage } from "../context/LanguageContext";
 import { marketplaceApi } from "../services/marketplace";
+import { getCategoryMedia } from "../utils/categoryMedia";
+
+const FALLBACK_CATEGORIES = [
+  {
+    id: "fallback-1",
+    slug: "properties-and-spaces",
+    name: "Properties and Spaces",
+    icon_name: "Building2",
+    asset_types: [
+      { id: "", slug: "house", name: "House" },
+      { id: "", slug: "office", name: "Office" },
+      { id: "", slug: "villa", name: "Villa" },
+      { id: "", slug: "room", name: "Room" },
+    ],
+  },
+  {
+    id: "fallback-2",
+    slug: "vehicles",
+    name: "Vehicles",
+    icon_name: "Car",
+    asset_types: [
+      { id: "", slug: "car", name: "Car" },
+      { id: "", slug: "motorcycle", name: "Motorcycle" },
+      { id: "", slug: "van", name: "Van" },
+    ],
+  },
+  {
+    id: "fallback-3",
+    slug: "construction-equipment-and-tools",
+    name: "Construction Equipment and Tools",
+    icon_name: "HardHat",
+    asset_types: [
+      { id: "", slug: "generator", name: "Generator" },
+      { id: "", slug: "concrete-mixer", name: "Concrete Mixer" },
+      { id: "", slug: "ladder", name: "Ladder" },
+    ],
+  },
+  {
+    id: "fallback-4",
+    slug: "events-and-entertainment",
+    name: "Events and Entertainment",
+    icon_name: "Sparkles",
+    asset_types: [
+      { id: "", slug: "tent", name: "Tent" },
+      { id: "", slug: "chairs", name: "Chairs" },
+      { id: "", slug: "sound-system", name: "Sound System" },
+    ],
+  },
+  {
+    id: "fallback-5",
+    slug: "bridal-attire-wedding-decor",
+    name: "Bridal, Attire & Wedding Decor",
+    icon_name: "Crown",
+    asset_types: [
+      { id: "", slug: "wedding-dress", name: "Wedding Dress" },
+      { id: "", slug: "bridal-makeup-styling-wapambaji", name: "Bridal Styling (Wapambaji)" },
+      { id: "", slug: "wedding-decoration-kupamba", name: "Wedding Decor (Kupamba)" },
+      { id: "", slug: "bridal-gown", name: "Bridal Gown" },
+    ],
+  },
+  {
+    id: "fallback-6",
+    slug: "other-rentable-assets",
+    name: "Other Rentable Assets",
+    icon_name: "Package",
+    asset_types: [
+      { id: "", slug: "camera", name: "Camera" },
+      { id: "", slug: "laptop", name: "Laptop" },
+      { id: "", slug: "projector", name: "Projector" },
+    ],
+  },
+];
+
+const HOW_ICONS = [Search, CalendarCheck2, BadgeCheck];
+
+const CYCLING_WORDS = {
+  en: ["Houses & Villas", "Modern Offices", "Cars & SUVs", "Bridal & Wedding Decor", "Event Tents & Chairs", "Generators & Tools"],
+  sw: ["Nyumba na Vila", "Ofisi za Kisasa", "Magari na Pikipiki", "Mavazi ya Harusi", "Mahema na Viti", "Jenereta na Vifaa"],
+  ar: ["المنازل والفلل", "المكاتب الحديثة", "السيارات والدراجات", "أزياء وتجهيزات الزفاف", "خيام وكراسي المناسبات", "المولدات والمعدات"],
+};
 
 export default function HomePage() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const navigate = useNavigate();
+  const heroRef = useRef(null);
+  const [wordIndex, setWordIndex] = useState(0);
+
+  const cyclingList = CYCLING_WORDS[language] || CYCLING_WORDS.en;
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setWordIndex((prev) => (prev + 1) % cyclingList.length);
+    }, 2800);
+    return () => clearInterval(timer);
+  }, [cyclingList.length]);
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const heroImageY = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
+  const heroImageScale = useTransform(scrollYProgress, [0, 1], [1.02, 1.1]);
 
   const [categories, setCategories] = useState([]);
   const [islands, setIslands] = useState([]);
@@ -43,9 +142,7 @@ export default function HomePage() {
         setIslands(islandRes.data.results || islandRes.data || []);
         setListings(listRes.data.results || []);
       })
-      .catch(() => {
-        // Keep empty state gracefully if backend is offline
-      })
+      .catch(() => {})
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -53,6 +150,16 @@ export default function HomePage() {
       active = false;
     };
   }, []);
+
+  const displayedCategories =
+    categories.length > 0
+      ? [
+          ...categories,
+          ...FALLBACK_CATEGORIES.filter(
+            (fb) => !categories.some((c) => c.slug === fb.slug)
+          ),
+        ]
+      : FALLBACK_CATEGORIES;
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -65,178 +172,317 @@ export default function HomePage() {
 
   return (
     <PageTransition>
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-[#183B3A] text-[#F8F6F1]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-22">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <motion.div
+      {/* Full-Bleed Zanzibar Coastal Hero */}
+      <section
+        ref={heroRef}
+        className="relative overflow-hidden bg-[#0E4D4A] text-white min-h-[580px] flex items-center"
+      >
+        <motion.div
+          style={{ y: heroImageY, scale: heroImageScale }}
+          className="absolute inset-0 z-0"
+        >
+          <img
+            src="/images/hero-zanzibar.jpg"
+            alt="Zanzibar coastal terrace overlooking the Indian Ocean"
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#093634]/90 via-[#0E4D4A]/70 to-[#0E4D4A]/35" />
+        </motion.div>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-26 w-full">
+          <div className="max-w-3xl">
+            <motion.span
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#093634]/80 backdrop-blur-md border border-[#E2C290]/55 text-xs font-semibold text-[#E2C290] mb-6"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {t.hero.badge}
+            </motion.span>
+
+            <motion.h1
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45 }}
-              className="lg:col-span-8"
+              transition={{ duration: 0.5, delay: 0.08 }}
+              className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-white mb-4"
             >
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#D8B990]/40 text-xs font-semibold text-[#D8B990] mb-5">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                {t.hero.badge}
-              </span>
-
-              <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-tight text-white mb-5">
-                {t.hero.title}
-              </h1>
-
-              <p className="text-base sm:text-lg text-[#D6E0DF] max-w-2xl leading-relaxed mb-8">
-                {t.hero.subtitle}
-              </p>
-
-              {/* Live Marketplace Search Bar */}
-              <form
-                onSubmit={handleSearch}
-                className="bg-[#F8F6F1] p-2.5 rounded-lg grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-[#303438]"
-              >
-                <div className="sm:col-span-5 flex items-center gap-2 px-3 py-2 bg-white rounded-md border border-[#E5DFD3]">
-                  <Search className="w-4 h-4 text-[#5F666C] shrink-0" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t.hero.searchPlaceholder}
-                    className="w-full text-sm bg-transparent outline-none"
-                  />
-                </div>
-
-                <select
-                  value={selectedIsland}
-                  onChange={(e) => setSelectedIsland(e.target.value)}
-                  className="sm:col-span-2 px-3 py-2 text-sm bg-white rounded-md border border-[#E5DFD3] outline-none"
-                  aria-label="Island"
+              {t.hero.title.split(" ").map((word, idx) => (
+                <motion.span
+                  key={`${language}-${idx}`}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.04 * idx }}
+                  className="inline-block mr-[0.28em]"
                 >
-                  <option value="">{t.hero.allIslands}</option>
-                  {islands.map((island) => (
-                    <option key={island.id} value={island.id}>
-                      {island.name}
-                    </option>
-                  ))}
-                </select>
+                  {word}
+                </motion.span>
+              ))}
+            </motion.h1>
 
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="sm:col-span-3 px-3 py-2 text-sm bg-white rounded-md border border-[#E5DFD3] outline-none"
-                  aria-label="Category"
-                >
-                  <option value="">{t.hero.allCategories}</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="submit"
-                  className="sm:col-span-2 px-4 py-2.5 rounded-md bg-[#C96D4B] hover:bg-[#B25B3B] text-white text-sm font-semibold transition-colors cursor-pointer"
-                >
-                  {t.hero.searchBtn}
-                </button>
-              </form>
-            </motion.div>
-
-            {/* Zanzibar Arch Emblem Card */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="hidden lg:flex lg:col-span-4 justify-end"
-            >
-              <div className="w-full max-w-xs bg-[#122E2D] border border-[#D8B990]/30 rounded-xl p-6 space-y-5">
-                <div className="flex items-center gap-3">
-                  <img
-                    src="/rentzanzibar-icon.svg"
-                    alt="RentZanzibar Mark"
-                    className="w-12 h-12"
-                  />
-                  <div>
-                    <p className="font-display text-lg text-white">Unguja & Pemba</p>
-                    <p className="text-xs text-[#D8B990]">5 Regions · 11 Districts</p>
-                  </div>
-                </div>
-                <ul className="space-y-3 text-sm text-[#D6E0DF]">
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#D8B990] shrink-0 mt-0.5" />
-                    <span>Browse prices & photos without registering</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#D8B990] shrink-0 mt-0.5" />
-                    <span>Admin-verified individual & business providers</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#D8B990] shrink-0 mt-0.5" />
-                    <span>Individual & quantity-based rental inventory</span>
-                  </li>
-                </ul>
+            {/* Animated Cycling Rental Type Word Strip */}
+            <div className="mb-6 flex items-center gap-2.5 text-sm sm:text-base font-semibold">
+              <span className="text-[#E2C290]">{t.hero.popular}</span>
+              <div className="relative h-8 overflow-hidden inline-flex items-center">
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={`${language}-${wordIndex}`}
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -20, opacity: 0 }}
+                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-block px-3.5 py-1 rounded-full bg-[#D95D39] text-white"
+                  >
+                    {cyclingList[wordIndex]}
+                  </motion.span>
+                </AnimatePresence>
               </div>
+            </div>
+
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.16 }}
+              className="text-base sm:text-lg text-[#EEF2F1] max-w-2xl leading-relaxed mb-8"
+            >
+              {t.hero.subtitle}
+            </motion.p>
+
+            {/* Elevated Search Bar */}
+            <motion.form
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.24 }}
+              onSubmit={handleSearch}
+              className="bg-white/95 backdrop-blur-md p-2.5 rounded-2xl border border-[#E2C290]/50 grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-[#1E2428]"
+            >
+              <div className="sm:col-span-5 flex items-center gap-2 px-3.5 py-2.5 bg-[#FAF8F4] rounded-xl border border-[#E6DFD3] focus-within:border-[#0E4D4A] transition-colors">
+                <Search className="w-4 h-4 text-[#5A646B] shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t.hero.searchPlaceholder}
+                  className="w-full text-sm bg-transparent outline-none"
+                />
+              </div>
+
+              <select
+                value={selectedIsland}
+                onChange={(e) => setSelectedIsland(e.target.value)}
+                className="sm:col-span-2 px-3 py-2.5 text-sm bg-[#FAF8F4] rounded-xl border border-[#E6DFD3] outline-none"
+                aria-label="Island"
+              >
+                <option value="">{t.hero.allIslands}</option>
+                {islands.map((island) => (
+                  <option key={island.id} value={island.id}>
+                    {island.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="sm:col-span-3 px-3 py-2.5 text-sm bg-[#FAF8F4] rounded-xl border border-[#E6DFD3] outline-none"
+                aria-label="Category"
+              >
+                <option value="">{t.hero.allCategories}</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                type="submit"
+                className="sm:col-span-2 px-4 py-2.5 rounded-xl bg-[#D95D39] hover:bg-[#BF4B2A] text-white text-sm font-semibold transition-colors cursor-pointer"
+              >
+                {t.hero.searchBtn}
+              </motion.button>
+            </motion.form>
+
+            {/* Quick Category Pills */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5, delay: 0.35 }}
+              className="mt-5 flex flex-wrap items-center gap-2 text-xs"
+            >
+              <span className="text-[#E2C290] font-semibold">{t.hero.popular}</span>
+              {displayedCategories.slice(0, 4).map((cat) => (
+                <Link
+                  key={cat.slug}
+                  to={`/categories/${cat.slug}`}
+                  className="px-3.5 py-1.5 rounded-full bg-white/14 hover:bg-[#D95D39] border border-white/25 text-white transition-colors"
+                >
+                  {cat.name}
+                </Link>
+              ))}
             </motion.div>
           </div>
         </div>
       </section>
 
-      {/* Five Rental Categories */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      {/* Photographic Five Categories Bento Showcase */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-18">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#183B3A]">
+            <span className="text-xs font-semibold uppercase tracking-widest text-[#D95D39]">
+              {t.sections.browseByCategory}
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#0E4D4A] mt-1">
               {t.sections.categoriesTitle}
             </h2>
-            <p className="text-sm text-[#5F666C] mt-1">{t.sections.categoriesSub}</p>
+            <p className="text-sm text-[#5A646B] mt-1.5 max-w-xl">
+              {t.sections.categoriesSub}
+            </p>
           </div>
           <Link
             to="/explore"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#C96D4B] hover:text-[#B25B3B]"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0E4D4A] hover:text-[#D95D39] transition-colors"
           >
             {t.sections.viewAll} <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {categories.map((category, index) => (
-            <motion.div
-              key={category.id}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: index * 0.06 }}
-            >
-              <Link
-                to={`/categories/${category.slug}`}
-                className="group block h-full bg-white border border-[#E5DFD3] rounded-lg p-5 hover:border-[#183B3A] transition-colors"
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {displayedCategories.map((category, index) => {
+            const media = getCategoryMedia(category.slug, language);
+            const colSpan = "";
+            const aspect = "h-84";
+
+            return (
+              <motion.div
+                key={category.id || category.slug}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.45, delay: index * 0.07 }}
+                whileHover={{ y: -5 }}
+                className={`${colSpan} group relative ${aspect} rounded-2xl overflow-hidden border border-[#E6DFD3] bg-[#0E4D4A]`}
               >
-                <div className="w-11 h-11 rounded-lg bg-[#E8F0EF] text-[#183B3A] group-hover:bg-[#183B3A] group-hover:text-white flex items-center justify-center transition-colors mb-4">
-                  <CategoryIcon name={category.icon_name} className="w-5 h-5" />
+                <img
+                  src={media.image}
+                  alt={category.name}
+                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#093634]/95 via-[#0E4D4A]/45 to-transparent" />
+
+                <div className="relative z-10 h-full p-6 flex flex-col justify-between text-white">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#093634]/80 backdrop-blur-sm border border-[#E2C290]/45 text-xs font-semibold text-[#E2C290]">
+                      <CategoryIcon name={category.icon_name} className="w-3.5 h-3.5" />
+                      {category.asset_types?.length || 0} {t.card.typesCount}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-display text-2xl font-semibold text-white mb-1.5">
+                      {category.name}
+                    </h3>
+                    <p className="text-xs text-[#E3ECEB] mb-3">{media.tagline}</p>
+
+                    {/* Clickable Sub-Type Quick Pills */}
+                    {category.asset_types?.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mb-4">
+                        {category.asset_types.slice(0, 4).map((at) => (
+                          <Link
+                            key={at.name}
+                            to={
+                              at.id && typeof category.id === "number"
+                                ? `/explore?category=${category.id}&asset_type=${at.id}`
+                                : `/categories/${category.slug}`
+                            }
+                            className="px-2.5 py-1 rounded-full bg-white/16 hover:bg-[#E2C290] hover:text-[#093634] backdrop-blur-sm text-[11px] font-medium text-white transition-colors"
+                          >
+                            {at.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+
+                    <Link
+                      to={`/categories/${category.slug}`}
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-[#E2C290] group-hover:text-white transition-colors"
+                    >
+                      {media.ctaLabel}
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    </Link>
+                  </div>
                 </div>
-                <h3 className="font-display text-base font-semibold text-[#303438] group-hover:text-[#183B3A] mb-1.5">
-                  {category.name}
-                </h3>
-                <p className="text-xs text-[#5F666C] line-clamp-2">
-                  {category.asset_types?.length || 0} asset types
-                </p>
-              </Link>
-            </motion.div>
-          ))}
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Explore by Zanzibar Island (Unguja & Pemba) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {[
+            {
+              name: "Unguja",
+              regions: "Mjini Magharibi - Kaskazini Unguja - Kusini Unguja",
+              desc: "Stone Town, Mbweni, Nungwi, Kendwa, Kiwengwa, Paje, Jambiani.",
+            },
+            {
+              name: "Pemba",
+              regions: "Kaskazini Pemba - Kusini Pemba",
+              desc: "Wete, Micheweni, Chake Chake, Mkoani & surrounding shehias.",
+            },
+          ].map((isl, idx) => {
+            const matchedIsland = islands.find((i) => i.name === isl.name);
+            return (
+              <motion.div
+                key={isl.name}
+                initial={{ opacity: 0, x: idx === 0 ? -18 : 18 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.45 }}
+                whileHover={{ y: -3 }}
+              >
+                <Link
+                  to={matchedIsland ? `/explore?island=${matchedIsland.id}` : "/explore"}
+                  className="group block bg-white border border-[#E6DFD3] hover:border-[#0E4D4A] rounded-2xl p-6 transition-colors"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#D95D39]">
+                      <MapPin className="w-3.5 h-3.5" /> {t.sections.islandLabel}
+                    </span>
+                    <Compass className="w-5 h-5 text-[#19726D] group-hover:rotate-45 transition-all duration-300" />
+                  </div>
+                  <h3 className="font-display text-2xl font-semibold text-[#0E4D4A] mb-1">
+                    {t.sections.exploreIsland} {isl.name}
+                  </h3>
+                  <p className="text-xs font-medium text-[#1E2428] mb-2">{isl.regions}</p>
+                  <p className="text-sm text-[#5A646B] mb-4">{isl.desc}</p>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0E4D4A] group-hover:text-[#D95D39]">
+                    {isl.name} {t.sections.viewIslandRentals}{" "}
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </span>
+                </Link>
+              </motion.div>
+            );
+          })}
         </div>
       </section>
 
       {/* Featured & Approved Rentals */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#183B3A]">
+            <h2 className="font-display text-3xl font-semibold text-[#0E4D4A]">
               {t.sections.featuredTitle}
             </h2>
-            <p className="text-sm text-[#5F666C] mt-1">{t.sections.featuredSub}</p>
+            <p className="text-sm text-[#5A646B] mt-1">{t.sections.featuredSub}</p>
           </div>
           <Link
             to="/explore"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#183B3A] hover:text-[#C96D4B]"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0E4D4A] hover:text-[#D95D39]"
           >
             {t.sections.viewAll} <ArrowRight className="w-4 h-4" />
           </Link>
@@ -247,7 +493,7 @@ export default function HomePage() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-80 bg-white border border-[#E5DFD3] rounded-lg animate-pulse"
+                className="h-80 bg-white border border-[#E6DFD3] rounded-2xl animate-pulse"
               />
             ))}
           </div>
@@ -258,105 +504,109 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="bg-white border border-[#E5DFD3] rounded-lg p-10 text-center">
-            <p className="font-display text-lg text-[#183B3A] mb-2">
-              Approved listings will appear here
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="bg-white border border-[#E6DFD3] rounded-2xl p-10 text-center"
+          >
+            <p className="font-display text-xl text-[#0E4D4A] mb-2">
+              {t.sections.emptyFeaturedTitle}
             </p>
-            <p className="text-sm text-[#5F666C] max-w-md mx-auto mb-5">
-              Only administrator-approved listings from verified providers are displayed
-              publicly. You can register as a provider or load clearly marked demo listings.
+            <p className="text-sm text-[#5A646B] max-w-md mx-auto mb-5">
+              {t.sections.emptyFeaturedBody}
             </p>
             <Link
-              to="/become-a-provider"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#183B3A] text-white text-sm font-semibold hover:bg-[#122E2D]"
+              to="/register?role=provider"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0E4D4A] text-white text-sm font-semibold hover:bg-[#093634]"
             >
               {t.sections.ctaBtn}
             </Link>
-          </div>
+          </motion.div>
         )}
       </section>
 
       {/* How RentZanzibar Works */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#183B3A] mb-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <h2 className="font-display text-3xl font-semibold text-[#0E4D4A] mb-8">
           {t.sections.howTitle}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[
-            {
-              icon: Search,
-              step: "01",
-              title: "Browse & Compare Freely",
-              body: "Filter by island, region, district, shehia, category, and price without creating an account.",
-            },
-            {
-              icon: CalendarCheck2,
-              step: "02",
-              title: "Select Dates & Submit Request",
-              body: "Pick rental dates and quantity, log in only when ready to book, and receive provider confirmation.",
-            },
-            {
-              icon: BadgeCheck,
-              step: "03",
-              title: "Verified Handover & Return",
-              body: "Track verified payments, refundable security deposits, handover, and return inspection cleanly.",
-            },
-          ].map((item) => (
-            <div
-              key={item.step}
-              className="bg-white border border-[#E5DFD3] rounded-lg p-6"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-10 h-10 rounded-md bg-[#F3EAD9] text-[#183B3A] flex items-center justify-center">
-                  <item.icon className="w-5 h-5" />
+          {t.sections.howSteps.map((item, idx) => {
+            const StepIcon = HOW_ICONS[idx] || Search;
+            return (
+              <motion.div
+                key={item.step}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.4, delay: idx * 0.08 }}
+                whileHover={{ y: -4 }}
+                className="bg-white border border-[#E6DFD3] rounded-2xl p-6"
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-11 h-11 rounded-xl bg-[#E5F3F1] text-[#0E4D4A] flex items-center justify-center">
+                    <StepIcon className="w-5 h-5" />
+                  </div>
+                  <span className="font-display text-3xl text-[#E2C290] font-semibold">
+                    {item.step}
+                  </span>
                 </div>
-                <span className="font-display text-2xl text-[#D8B990] font-semibold">
-                  {item.step}
-                </span>
-              </div>
-              <h3 className="font-display text-lg font-semibold text-[#303438] mb-2">
-                {item.title}
-              </h3>
-              <p className="text-sm text-[#5F666C] leading-relaxed">{item.body}</p>
-            </div>
-          ))}
+                <h3 className="font-display text-lg font-semibold text-[#1E2428] mb-2">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-[#5A646B] leading-relaxed">{item.body}</p>
+              </motion.div>
+            );
+          })}
         </div>
       </section>
 
-      {/* Benefits for Customers & Providers */}
+      {/* Benefits & Provider CTA */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white border border-[#E5DFD3] rounded-lg p-8">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C96D4B] mb-3">
-              <Users className="w-4 h-4" /> For Customers
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="bg-white border border-[#E6DFD3] rounded-2xl p-8"
+          >
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#D95D39] mb-3">
+              <Users className="w-4 h-4" /> {t.sections.forCustomers}
             </div>
-            <h3 className="font-display text-2xl font-semibold text-[#183B3A] mb-3">
-              Transparent pricing & verified local owners
+            <h3 className="font-display text-2xl font-semibold text-[#0E4D4A] mb-3">
+              {t.sections.customersTitle}
             </h3>
-            <ul className="space-y-2.5 text-sm text-[#5F666C]">
-              <li>• View photos, specifications, deposits, and pricing upfront.</li>
-              <li>• Compare up to four listings side by side before requesting.</li>
-              <li>• Every provider and listing passes administrator verification.</li>
+            <ul className="space-y-2.5 text-sm text-[#5A646B]">
+              {t.sections.customersPoints.map((point) => (
+                <li key={point}>- {point}</li>
+              ))}
             </ul>
-          </div>
+          </motion.div>
 
-          <div className="bg-[#183B3A] text-white rounded-lg p-8">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#D8B990] mb-3">
-              <Building2 className="w-4 h-4" /> For Rental Providers
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.08 }}
+            className="bg-[#0E4D4A] text-white rounded-2xl p-8"
+          >
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#E2C290] mb-3">
+              <Building2 className="w-4 h-4" /> {t.sections.forProviders}
             </div>
             <h3 className="font-display text-2xl font-semibold text-white mb-3">
               {t.sections.ctaTitle}
             </h3>
-            <p className="text-sm text-[#D6E0DF] leading-relaxed mb-6">
+            <p className="text-sm text-[#D1E3E1] leading-relaxed mb-6">
               {t.sections.ctaSub}
             </p>
             <Link
-              to="/become-a-provider"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#D8B990] text-[#183B3A] text-sm font-semibold hover:bg-[#C9A87C] transition-colors"
+              to="/register?role=provider"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D95D39] text-white text-sm font-semibold hover:bg-[#BF4B2A] transition-colors"
             >
               {t.sections.ctaBtn} <ArrowRight className="w-4 h-4" />
             </Link>
-          </div>
+          </motion.div>
         </div>
       </section>
     </PageTransition>

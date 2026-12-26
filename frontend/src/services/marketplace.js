@@ -18,6 +18,10 @@ export const marketplaceApi = {
   getFavourites: () => api.get("/listings/favourites/"),
   addFavourite: (assetId) => api.post("/listings/favourites/", { asset: assetId }),
   removeFavourite: (favId) => api.delete(`/listings/favourites/${favId}/`),
+  checkAvailability: (params) => api.get("/bookings/check-availability/", { params }),
+  createBooking: (payload) => api.post("/bookings/", payload),
+  getMyBookings: (params) => api.get("/bookings/", { params }),
+  submitContactMessage: (payload) => api.post("/contact/", payload),
 };
 
 export const authApi = {
@@ -26,4 +30,5 @@ export const authApi = {
   logout: (refresh) => api.post("/auth/logout/", { refresh }),
   getMe: () => api.get("/auth/me/"),
   updateMe: (payload) => api.patch("/auth/me/", payload),
+  changePassword: (payload) => api.post("/auth/change-password/", payload),
 };

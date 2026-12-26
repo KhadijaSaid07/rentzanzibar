@@ -1,8 +1,9 @@
-import { Building2, Car, HardHat, Package, Sparkles } from "lucide-react";
+import { Building2, Car, Crown, HardHat, Package, Sparkles } from "lucide-react";
 
 const ICON_MAP = {
   Building2,
   Car,
+  Crown,
   HardHat,
   Sparkles,
   Package,

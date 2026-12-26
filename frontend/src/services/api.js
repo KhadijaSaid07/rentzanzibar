@@ -2,6 +2,20 @@ import axios from "axios";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 
+// Use sessionStorage so different browser tabs can stay logged in as different roles simultaneously
+export const tokenStorage = {
+  getAccess: () => sessionStorage.getItem("rz_access_token"),
+  getRefresh: () => sessionStorage.getItem("rz_refresh_token"),
+  setTokens: (access, refresh) => {
+    if (access) sessionStorage.setItem("rz_access_token", access);
+    if (refresh) sessionStorage.setItem("rz_refresh_token", refresh);
+  },
+  clear: () => {
+    sessionStorage.removeItem("rz_access_token");
+    sessionStorage.removeItem("rz_refresh_token");
+  },
+};
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -9,16 +23,14 @@ const api = axios.create({
   },
 });
 
-// Attach JWT access token when available
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("rz_access_token");
+  const token = tokenStorage.getAccess();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
 
-// Automatically refresh expired access token once before failing
 let isRefreshing = false;
 let pendingQueue = [];
 
@@ -37,7 +49,7 @@ api.interceptors.response.use(
       !originalRequest.url?.includes("/auth/login/") &&
       !originalRequest.url?.includes("/auth/token/refresh/")
     ) {
-      const refreshToken = localStorage.getItem("rz_refresh_token");
+      const refreshToken = tokenStorage.getRefresh();
       if (!refreshToken) {
         return Promise.reject(error);
       }
@@ -59,17 +71,13 @@ api.interceptors.response.use(
           refresh: refreshToken,
         });
         const newAccess = res.data.access;
-        localStorage.setItem("rz_access_token", newAccess);
-        if (res.data.refresh) {
-          localStorage.setItem("rz_refresh_token", res.data.refresh);
-        }
+        tokenStorage.setTokens(newAccess, res.data.refresh);
         resolveQueue(null, newAccess);
         originalRequest.headers.Authorization = `Bearer ${newAccess}`;
         return api(originalRequest);
       } catch (refreshError) {
         resolveQueue(refreshError, null);
-        localStorage.removeItem("rz_access_token");
-        localStorage.removeItem("rz_refresh_token");
+        tokenStorage.clear();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

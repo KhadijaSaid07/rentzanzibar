@@ -86,7 +86,7 @@ export default function ComparePage() {
                   <td className="p-4 font-medium text-[#5F666C]">Category / Type</td>
                   {items.map((i) => (
                     <td key={i.id} className="p-4">
-                      {i.category_name} — {i.asset_type_name}
+                      {i.category_name} - {i.asset_type_name}
                     </td>
                   ))}
                 </tr>
