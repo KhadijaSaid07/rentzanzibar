@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.locations",
     "apps.categories",
+    "apps.providers",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

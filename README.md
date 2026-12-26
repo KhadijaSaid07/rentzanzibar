@@ -14,7 +14,8 @@ RentZanzibar/
 │   │   ├── core/       # Health check endpoint
 │   │   ├── accounts/   # Custom User model, roles, JWT auth, user management
 │   │   ├── locations/  # Zanzibar Island -> Region -> District -> Shehia
-│   │   └── categories/ # 5 rental categories and asset types
+│   │   ├── categories/ # 5 rental categories and asset types
+│   │   └── providers/  # Provider registration and admin verification
 │   ├── media/          # Uploaded files (ignored by Git)
 │   └── manage.py
 ├── frontend/           # React + Tailwind CSS + Motion (upcoming)
@@ -98,6 +99,12 @@ cd backend
 - Dependent location hierarchy: `Island -> Region -> District -> Shehia` covering Unguja and Pemba (`/api/v1/locations/islands/`, `/regions/`, `/districts/`, `/shehias/`).
 - Five main rental categories and reusable `AssetType` records supporting both `individual` and `quantity` tracking (`/api/v1/categories/`, `/api/v1/asset-types/`).
 - Management command `seed_zanzibar_reference_data` loads official Zanzibar islands, 5 regions, 11 districts, shehias, and all 5 rental categories.
+
+### Module 4 — Provider Registration & Verification
+- Supports both `individual` and `business` providers with dependent Zanzibar location validation.
+- Private document uploads (`PDF`, `JPG`, `PNG`, `WEBP`, max 5 MB) restricted to the owning provider and administrators.
+- Admin verification workflow (`approved`, `rejected`, `correction_required`, `suspended`) recording reviewer, timestamp, and decision reason.
+- Only approved providers appear on `/api/v1/providers/public/`, and private addresses/documents are never exposed publicly.
 
 ## Running Automated Tests
 
