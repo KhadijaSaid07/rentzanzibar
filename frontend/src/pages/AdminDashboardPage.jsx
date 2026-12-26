@@ -561,21 +561,21 @@ export default function AdminDashboardPage() {
   const initials = `${user.first_name?.[0] || "A"}${user.last_name?.[0] || ""}`.toUpperCase();
 
   return (
-    <div className="min-h-screen flex rz-canvas-bg text-[#1C2428]">
+    <div className="h-[100dvh] w-screen overflow-hidden flex rz-canvas-bg text-[#1C2428]">
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 bg-black/45 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-40 lg:hidden"
         />
       )}
 
-      {/* Grouped Dedicated Admin Sidebar (Desktop Collapsible + Mobile Drawer) */}
+      {/* Fixed Full-Height Dedicated Admin Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen bg-[#093634] text-white flex flex-col justify-between transition-all duration-300 ${
-          sidebarOpen ? "translate-x-0 w-72" : "-translate-x-full lg:translate-x-0"
-        } ${desktopSidebarCollapsed ? "lg:w-0 lg:overflow-hidden" : "lg:w-72"}`}
+        className={`fixed lg:relative inset-y-0 left-0 z-50 h-full bg-gradient-to-b from-[#093634] via-[#0B3F3C] to-[#072A28] text-white flex flex-col justify-between shrink-0 transition-all duration-300 shadow-xl lg:shadow-none ${
+          sidebarOpen ? "translate-x-0 w-64" : "-translate-x-full lg:translate-x-0"
+        } ${desktopSidebarCollapsed ? "lg:w-0 lg:overflow-hidden" : "lg:w-64"}`}
       >
-        <div className="p-5 overflow-y-auto">
+        <div className="p-5 overflow-y-auto flex-1">
           <div className="flex items-center justify-between pb-5 border-b border-white/10">
             <div className="flex items-center gap-3">
               <img
@@ -677,11 +677,11 @@ export default function AdminDashboardPage() {
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Navbar with Desktop + Mobile Sidebar Toggle, Breadcrumb, Bell & Profile Menu */}
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-lg border-b border-[#E6DFD3] px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+      {/* Main Content Shell (Fixed Header + Independently Scrollable Body) */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        {/* Top Navbar with Desktop + Mobile Sidebar Toggle, Bell & Profile Menu */}
+        <header className="shrink-0 z-30 bg-white/95 backdrop-blur-lg border-b border-[#E6DFD3] px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -691,21 +691,13 @@ export default function AdminDashboardPage() {
                   setDesktopSidebarCollapsed((prev) => !prev);
                 }
               }}
-              className="p-2 rounded-xl border border-[#E6DFD3] bg-[#FAF8F4] hover:border-[#0E4D4A] text-[#0E4D4A] cursor-pointer transition-colors"
+              className="p-2 rounded-xl border border-[#E6DFD3] bg-[#FAF8F4] hover:border-[#0E4D4A] text-[#0E4D4A] cursor-pointer transition-colors shrink-0"
               aria-label="Toggle sidebar"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="leading-tight">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5A656C]">
-                Admin Portal &gt;{" "}
-                <span className="text-[#D95D39]">
-                  {NAV_ITEMS.find((i) =>
-                    i.subTab ? i.id === activeTab && i.subTab === userSubTab : i.id === activeTab
-                  )?.label || "Dashboard"}
-                </span>
-              </p>
-              <h1 className="font-display text-lg sm:text-xl font-semibold text-[#0E4D4A]">
+            <div className="leading-tight truncate">
+              <h1 className="font-display text-lg sm:text-xl font-semibold text-[#0E4D4A] truncate">
                 {NAV_ITEMS.find((i) =>
                   i.subTab ? i.id === activeTab && i.subTab === userSubTab : i.id === activeTab
                 )?.label || "Dashboard"}
@@ -713,19 +705,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              type="button"
-              onClick={loadAllData}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E6DFD3] bg-[#FAF8F4] hover:border-[#0E4D4A] text-xs font-semibold text-[#0E4D4A] cursor-pointer transition-colors"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-              <span className="hidden sm:inline">Refresh</span>
-            </motion.button>
-
+          <div className="flex items-center gap-3 shrink-0">
             {/* Notifications Bell */}
             <motion.button
               whileHover={{ scale: 1.06 }}
@@ -797,6 +777,7 @@ export default function AdminDashboardPage() {
           </div>
         </header>
 
+        <div className="flex-1 overflow-y-auto flex flex-col">
         {/* Toast */}
         <AnimatePresence>
           {toast && (
@@ -2120,10 +2101,11 @@ export default function AdminDashboardPage() {
             </div>
           )}
         </main>
-        <footer className="border-t border-[#E6DFD3] bg-white/80 px-6 py-3 flex items-center justify-between text-xs text-[#5A656C]">
-          <span>Copyright © {new Date().getFullYear()} RentZanzibar</span>
-          <span>Version 1.0.0</span>
+        <footer className="border-t border-[#E6DFD3] bg-white/80 px-6 py-3 flex items-center justify-between text-xs text-[#5A656C] shrink-0">
+          <span>Copyright (c) {new Date().getFullYear()} RentZanzibar - Admin Portal</span>
+          <span className="font-semibold text-[#0E4D4A]">Version 1.0.0</span>
         </footer>
+        </div>
       </div>
 
       {/* Add Provider Modal (Admin / Super Admin) */}

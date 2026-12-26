@@ -417,7 +417,7 @@ export default function ProviderDashboardPage() {
   const initials = `${user.first_name?.[0] || "P"}${user.last_name?.[0] || ""}`.toUpperCase();
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex rz-canvas-bg text-[#1C2428]">
+    <div className="h-[100dvh] w-screen overflow-hidden flex rz-canvas-bg text-[#1C2428]">
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
@@ -531,30 +531,14 @@ export default function ProviderDashboardPage() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="leading-tight">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5A656C]">
-                Provider Portal &gt;{" "}
-                <span className="text-[#D95D39]">
-                  {NAV_ITEMS.find((i) => i.id === activeTab)?.label || "Dashboard"}
-                </span>
-              </p>
-              <h1 className="font-display text-lg sm:text-xl font-semibold text-[#0E4D4A]">
+            <div className="leading-tight truncate">
+              <h1 className="font-display text-lg sm:text-xl font-semibold text-[#0E4D4A] truncate">
                 {NAV_ITEMS.find((i) => i.id === activeTab)?.label || "Dashboard"}
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={loadAll}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E6DFD3] bg-[#FAF8F4] text-xs font-semibold text-[#0E4D4A] cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-
             <button
               type="button"
               onClick={() => setActiveTab("notifications")}

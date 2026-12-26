@@ -55,17 +55,25 @@ class RegisterView(APIView):
         except Exception:
             pass
 
-        if requires_approval:
-            try:
-                from apps.notifications.models import Notification, notify_admins
+        try:
+            from apps.notifications.models import Notification, notify_admins
 
+            if requires_approval:
                 notify_admins(
                     category=Notification.Category.PROVIDER,
-                    title=f"New Provider Pending Approval: {user.full_name}",
-                    message=f"{user.email} registered as a Rental Provider and is waiting for approval.",
+                    title=f"Provider Approval Required: {user.full_name}",
+                    message=f"{user.email} registered as a Rental Provider and is waiting for admin approval.",
                 )
-            except Exception:
-                pass
+            else:
+                notify_admins(
+                    category=Notification.Category.SYSTEM,
+                    title=f"New Customer Registered: {user.full_name}",
+                    message=f"{user.email} registered a new Customer account.",
+                )
+        except Exception:
+            pass
+
+        if requires_approval:
             return Response(
                 {
                     "message": (
@@ -228,10 +236,22 @@ class UserManagementViewSet(viewsets.ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         response = super().partial_update(request, *args, **kwargs)
         updated_user = self.get_object()
+        try:
+            log_activity(
+                actor=request.user,
+                action="user_updated_by_admin",
+                target_type="User",
+                target_id=updated_user.id,
+                description=f"Admin {request.user.email} updated {updated_user.email} (active={updated_user.is_active}, verified={updated_user.is_verified}).",
+            )
+        except Exception:
+            pass
+
         if updated_user.role == User.Role.PROVIDER and updated_user.is_verified:
             try:
                 from django.utils import timezone
                 from apps.locations.models import District
+                from apps.notifications.models import Notification, notify_admins
                 from apps.providers.models import ProviderProfile
 
                 if not hasattr(updated_user, "provider_profile"):
@@ -259,6 +279,18 @@ class UserManagementViewSet(viewsets.ModelViewSet):
                         profile.save(
                             update_fields=["verification_status", "verified_at", "verified_by", "updated_at"]
                         )
+
+                Notification.objects.create(
+                    recipient=updated_user,
+                    category=Notification.Category.PROVIDER,
+                    title="Provider Account Approved",
+                    message="Your RentZanzibar provider account has been approved. You can now add rental assets.",
+                )
+                notify_admins(
+                    category=Notification.Category.PROVIDER,
+                    title=f"Provider Approved: {updated_user.full_name}",
+                    message=f"{updated_user.email} was approved by {request.user.email}.",
+                )
             except Exception:
                 pass
         return response

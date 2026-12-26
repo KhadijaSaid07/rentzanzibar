@@ -269,7 +269,7 @@ export default function CustomerDashboardPage() {
         : [];
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex rz-canvas-bg text-[#1C2428]">
+    <div className="h-[100dvh] w-screen overflow-hidden flex rz-canvas-bg text-[#1C2428]">
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
@@ -391,9 +391,6 @@ export default function CustomerDashboardPage() {
               <Menu className="w-5 h-5" />
             </motion.button>
             <div className="leading-tight truncate">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5A656C]">
-                Home &gt; <span className="text-[#D95D39]">{activeLabel}</span>
-              </p>
               <h1 className="font-display text-lg sm:text-xl font-semibold text-[#0E4D4A] truncate">
                 {activeLabel}
               </h1>
@@ -401,20 +398,6 @@ export default function CustomerDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              type="button"
-              onClick={loadAll}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E6DFD3] bg-[#FAF8F4] hover:border-[#0E4D4A] text-xs font-semibold text-[#0E4D4A] cursor-pointer transition-colors"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`}
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </motion.button>
-
             <motion.button
               whileHover={{ scale: 1.06 }}
               whileTap={{ scale: 0.95 }}
