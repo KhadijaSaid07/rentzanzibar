@@ -39,9 +39,18 @@ export default function LoginPage() {
         explicitNext || getDashboardPathForRole(loggedInUser?.role);
       navigate(destination, { replace: true });
     } catch (err) {
+      const data = err.response?.data;
+      const detail = data?.detail;
+      const fallbackMsg =
+        data && typeof data === "object"
+          ? Object.values(data).flat()[0]
+          : null;
       setError(
-        err.response?.data?.detail ||
-          "Invalid email or password. Please check your credentials."
+        Array.isArray(detail)
+          ? detail[0]
+          : detail ||
+              fallbackMsg ||
+              "Invalid email or password. Please check your credentials."
       );
     } finally {
       setSubmitting(false);

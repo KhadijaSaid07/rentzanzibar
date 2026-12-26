@@ -211,3 +211,56 @@ class AuthenticationAndRolesTests(APITestCase):
         )
         self.assertEqual(super_create_resp.status_code, status.HTTP_201_CREATED)
         self.assertEqual(super_create_resp.data["role"], User.Role.ADMIN)
+
+    def test_provider_registration_requires_admin_approval_before_login(self):
+        reg_resp = self.client.post(
+            self.register_url,
+            {
+                "email": "pendingprovider@rentzanzibar.test",
+                "first_name": "Amina",
+                "last_name": "Hassan",
+                "phone_number": "+255777888999",
+                "account_type": "provider",
+                "password": "StrongPassword123!",
+                "confirm_password": "StrongPassword123!",
+            },
+            format="json",
+        )
+        self.assertEqual(reg_resp.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(reg_resp.data["requires_approval"])
+        self.assertNotIn("access", reg_resp.data)
+        self.assertIn("approval", reg_resp.data["message"].lower())
+
+        # Unapproved provider cannot sign in yet
+        blocked_login = self.client.post(
+            self.login_url,
+            {
+                "email": "pendingprovider@rentzanzibar.test",
+                "password": "StrongPassword123!",
+            },
+            format="json",
+        )
+        self.assertEqual(blocked_login.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Admin approves the provider
+        provider_id = reg_resp.data["user"]["id"]
+        self.authenticate("admin@rentzanzibar.test")
+        approve_resp = self.client.patch(
+            reverse("user-detail", args=[provider_id]),
+            {"is_verified": True},
+            format="json",
+        )
+        self.assertEqual(approve_resp.status_code, status.HTTP_200_OK)
+
+        # Approved provider can now sign in cleanly
+        self.client.credentials()
+        ok_login = self.client.post(
+            self.login_url,
+            {
+                "email": "pendingprovider@rentzanzibar.test",
+                "password": "StrongPassword123!",
+            },
+            format="json",
+        )
+        self.assertEqual(ok_login.status_code, status.HTTP_200_OK)
+        self.assertIn("access", ok_login.data)
